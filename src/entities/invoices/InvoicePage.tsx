@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GridPaginationModel } from '@mui/x-data-grid';
 import { invoicesApi, Invoice, invoiceStatusesApi, InvoiceStatus } from '../../services/api';
+import { useAuth } from '../../contexts/useAuth';
 import InvoicesList from './InvoicesList';
 import InvoicesGrid from './InvoicesGrid';
 import ViewListIcon from '@mui/icons-material/ViewList';
@@ -14,7 +15,10 @@ type InvoiceStatusCode = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
 
 const InvoicePage = () => {
   const navigate = useNavigate();
-  
+  const { user } = useAuth();
+  const isAdminTenant = user?.tenant?.is_admin === true;
+  const currentBusinessId = user?.tenant?.issuer_business_id || null;
+
   // List view pagination state
   const [listInvoices, setListInvoices] = useState<Invoice[]>([]);
   const [listPaginationModel, setListPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
@@ -251,12 +255,18 @@ const InvoicePage = () => {
   };
 
   const handleExportToExcel = async () => {
+    if (!isAdminTenant && !currentBusinessId) {
+      setError('Nuk u gjet subjekt. Ju lutem kontaktoni administratorin.');
+      return;
+    }
     try {
       setExportingExcel(true);
       setError(null);
 
-      // Export all invoices
-      const blob = await invoicesApi.downloadAllInvoicesExcel();
+      // Admin tenants export all invoices; normal users export only their business's invoices
+      const blob = isAdminTenant
+        ? await invoicesApi.downloadAllInvoicesExcel()
+        : await invoicesApi.downloadInvoicesExcel(currentBusinessId as number);
 
       // Create download link
       const url = window.URL.createObjectURL(blob);
