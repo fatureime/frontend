@@ -326,6 +326,24 @@ const Navbar = () => {
                         </Link>
                       )}
                       {user?.tenant?.is_admin && (
+                        <Link
+                          to="/contracts"
+                          className="navbar__link navbar__link--submenu"
+                          onClick={closeMenu}
+                        >
+                          Kontratat
+                        </Link>
+                      )}
+                      {user?.tenant?.is_admin && (
+                        <Link
+                          to="/contract-templates"
+                          className="navbar__link navbar__link--submenu"
+                          onClick={closeMenu}
+                        >
+                          Shabllonet e Kontratave
+                        </Link>
+                      )}
+                      {user?.tenant?.is_admin && (
                         <Link 
                           to="/taxes" 
                           className="navbar__link navbar__link--submenu"

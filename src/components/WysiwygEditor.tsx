@@ -1,0 +1,105 @@
+import { useEditor, EditorContent, Editor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { Mark, mergeAttributes } from '@tiptap/core';
+import './WysiwygEditor.scss';
+
+/**
+ * {{placeholder}} inline mark — renders as a highlighted chip in the editor
+ * and serializes to <span data-placeholder="name">{{name}}</span> in the HTML,
+ * which the backend regex /\{\{\s*(\w+)\s*\}\}/ extracts in order.
+ */
+const PlaceholderMark = Mark.create({
+  name: 'placeholder',
+
+  addAttributes() {
+    return {
+      name: { default: '' },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'span[data-placeholder]' }];
+  },
+
+  renderHTML({ mark, HTMLAttributes }) {
+    return [
+      'span',
+      mergeAttributes(HTMLAttributes, {
+        'data-placeholder': mark.attrs.name,
+        class: 'ph',
+      }),
+      `{{${mark.attrs.name}}}`,
+    ];
+  },
+
+  addCommands() {
+    return {
+      insertPlaceholder:
+        (name: string) =>
+        ({ commands }: any) => {
+          if (!/^[a-zA-Z0-9_]+$/.test(name)) return false;
+          return commands.insertContent({
+            type: 'text',
+            text: `{{${name}}}`,
+            marks: [{ type: this.name, attrs: { name } }],
+          });
+        },
+    } as any;
+  },
+});
+
+interface WysiwygEditorProps {
+  content: string;
+  onChange: (html: string) => void;
+  placeholder?: string;
+}
+
+const WysiwygEditor = ({ content, onChange, placeholder }: WysiwygEditorProps) => {
+  const editor = useEditor({
+    extensions: [StarterKit, PlaceholderMark],
+    content,
+    immediatelyRender: false,
+    onUpdate: ({ editor }: { editor: Editor }) => {
+      onChange(editor.getHTML());
+    },
+    editorProps: {
+      attributes: {
+        class: 'wysiwyg-editor__content',
+        'data-placeholder': placeholder || 'Shkruaj dokumentin...',
+      },
+    },
+  });
+
+  const addVariable = () => {
+    if (!editor) return;
+    const name = window.prompt('Emri i variablës (p.sh. bleresi):');
+    if (name && /^[a-zA-Z0-9_]+$/.test(name.trim())) {
+      (editor.chain().focus() as any).insertPlaceholder(name.trim()).run();
+    }
+  };
+
+  const btn = (active: boolean) => `wysiwyg-tb${active ? ' on' : ''}`;
+
+  return (
+    <div className="wysiwyg">
+      <div className="wysiwyg-bar">
+        <button type="button" className={btn(editor?.isActive('bold') ?? false)} onClick={() => editor?.chain().focus().toggleBold().run()} title="Bold"><b>B</b></button>
+        <button type="button" className={btn(editor?.isActive('italic') ?? false)} onClick={() => editor?.chain().focus().toggleItalic().run()} title="Italic"><i>I</i></button>
+        <button type="button" className={btn(editor?.isActive('strike') ?? false)} onClick={() => editor?.chain().focus().toggleStrike().run()} title="Strike"><s>S</s></button>
+        <span className="wysiwyg-sep" />
+        <button type="button" className={btn(editor?.isActive('heading', { level: 1 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1">H1</button>
+        <button type="button" className={btn(editor?.isActive('heading', { level: 2 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2">H2</button>
+        <span className="wysiwyg-sep" />
+        <button type="button" className={btn(editor?.isActive('bulletList') ?? false)} onClick={() => editor?.chain().focus().toggleBulletList().run()} title="Bullet list">•</button>
+        <button type="button" className={btn(editor?.isActive('orderedList') ?? false)} onClick={() => editor?.chain().focus().toggleOrderedList().run()} title="Ordered list">1.</button>
+        <span className="wysiwyg-sep" />
+        <button type="button" onClick={() => editor?.chain().focus().undo().run()} title="Undo">↶</button>
+        <button type="button" onClick={() => editor?.chain().focus().redo().run()} title="Redo">↷</button>
+        <button type="button" className="wysiwyg-var" onClick={addVariable} title="Shto variabël {{...}}">{'{{+}}'} variabël</button>
+      </div>
+      <EditorContent editor={editor} className="wysiwyg-editor" />
+    </div>
+  );
+};
+
+export default WysiwygEditor;

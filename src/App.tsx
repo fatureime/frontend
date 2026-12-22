@@ -33,6 +33,12 @@ import InvoiceStatusForm from './entities/invoice-statuses/InvoiceStatusForm'
 import TaxesPage from './entities/taxes/TaxesPage'
 import TaxView from './entities/taxes/TaxView'
 import TaxForm from './entities/taxes/TaxForm'
+import ContractTemplatesPage from './entities/contract-templates/ContractTemplatesPage'
+import ContractTemplateForm from './entities/contract-templates/ContractTemplateForm'
+import ContractsPage from './entities/contracts/ContractsPage'
+import ContractNewPage from './entities/contracts/ContractNewPage'
+import ContractStepper from './entities/contracts/ContractStepper'
+import ContractViewPage from './entities/contracts/ContractViewPage'
 import './styles/main.scss'
 import './App.scss'
 
@@ -222,6 +228,70 @@ function App() {
               element={
                 <ProtectedRoute>
                   <InvoiceView />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contracts"
+              element={
+                <ProtectedRoute>
+                  <ContractsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contracts/new"
+              element={
+                <ProtectedRoute>
+                  <ContractNewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contracts/new/fill"
+              element={
+                <ProtectedRoute>
+                  <ContractStepper />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contracts/:id"
+              element={
+                <ProtectedRoute>
+                  <ContractViewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contracts/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <ContractStepper />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contract-templates"
+              element={
+                <ProtectedRoute>
+                  <ContractTemplatesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contract-templates/create"
+              element={
+                <ProtectedRoute>
+                  <ContractTemplateForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contract-templates/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <ContractTemplateForm />
                 </ProtectedRoute>
               }
             />

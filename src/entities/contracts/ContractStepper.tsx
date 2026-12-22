@@ -1,0 +1,190 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
+import { contractTemplatesApi, contractsApi, ContractTemplate, Contract } from '../../services/api';
+import { useAuth } from '../../contexts/useAuth';
+import './contracts.scss';
+
+const inputTypeFor = (name: string): 'date' | 'number' | 'text' => {
+  if (/date|data/i.test(name)) return 'date';
+  if (/amount|cmimi|price|shuma|total|pagesa/i.test(name)) return 'number';
+  return 'text';
+};
+
+const labelFor = (name: string): string =>
+  name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+/**
+ * Mobile-first variable stepper: one {{variable}} per screen, big input,
+ * progress bar, autosaved draft on the server, live preview pane (desktop).
+ * Used for both creating (/contracts/new/fill?templateId=&businessId=)
+ * and editing (/contracts/:id/edit) contracts.
+ */
+const ContractStepper = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  const isAdminTenant = user?.tenant?.is_admin === true;
+
+  const isEdit = !!id;
+  const templateIdParam = searchParams.get('templateId');
+  const businessIdParam = searchParams.get('businessId');
+
+  const [template, setTemplate] = useState<ContractTemplate | null>(null);
+  const [contract, setContract] = useState<Contract | null>(null);
+  const [variables, setVariables] = useState<Record<string, string>>({});
+  const [step, setStep] = useState(0);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const vars = useMemo(() => template?.variables ?? [], [template]);
+
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      if (isEdit && id) {
+        const c = await contractsApi.getContract(parseInt(id));
+        setContract(c);
+        setVariables(c.variables || {});
+        const t = await contractTemplatesApi.getTemplate(c.template!.id);
+        setTemplate(t);
+      } else if (templateIdParam) {
+        const t = await contractTemplatesApi.getTemplate(parseInt(templateIdParam));
+        setTemplate(t);
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Dështoi ngarkimi');
+    } finally {
+      setLoading(false);
+    }
+  }, [id, isEdit, templateIdParam]);
+
+  useEffect(() => {
+    if (user && !isAdminTenant) {
+      navigate('/businesses');
+      return;
+    }
+    if (isAdminTenant) load();
+  }, [user, isAdminTenant, navigate, load]);
+
+  const persist = useCallback(async (vars: Record<string, string>): Promise<number | null> => {
+    // returns contract id
+    if (isEdit && contract) {
+      const updated = await contractsApi.updateContract(contract.id, { variables: vars });
+      setContract(updated);
+      return updated.id;
+    }
+    if (!templateIdParam || !businessIdParam) return null;
+    const created = await contractsApi.createContract({
+      template_id: parseInt(templateIdParam),
+      business_id: parseInt(businessIdParam),
+      title: template?.name || 'Kontratë',
+      variables: vars,
+    });
+    setContract(created);
+    return created.id;
+  }, [isEdit, contract, templateIdParam, businessIdParam, template]);
+
+  const loadPreview = useCallback(async (cid: number) => {
+    try {
+      const res = await contractsApi.getPreview(cid);
+      setPreviewHtml(res.html);
+    } catch {
+      // preview is best-effort
+    }
+  }, []);
+
+  const handleNext = async () => {
+    try {
+      setSaving(true);
+      setError(null);
+      const cid = await persist(variables);
+      if (cid) await loadPreview(cid);
+      if (step < vars.length - 1) {
+        setStep(step + 1);
+        window.scrollTo({ top: 0 });
+      } else {
+        // last step: go to the contract page (PDF already generated server-side)
+        if (cid) navigate(`/contracts/${cid}`);
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Dështoi ruajtja');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBack = () => {
+    if (step > 0) {
+      setStep(step - 1);
+      window.scrollTo({ top: 0 });
+    } else {
+      navigate(isEdit ? `/contracts/${id}` : '/contracts/new');
+    }
+  };
+
+  const setVar = (name: string, value: string) => {
+    setVariables((prev) => ({ ...prev, [name]: value }));
+  };
+
+  if (!isAdminTenant) return null;
+  if (loading || !template) {
+    return <div className="stepper"><div className="container"><div className="loading">Duke u ngarkuar...</div></div></div>;
+  }
+
+  const current = vars[step];
+  const type = current ? inputTypeFor(current) : 'text';
+  const filled = vars.filter((v) => (variables[v] ?? '').trim() !== '').length;
+
+  return (
+    <div className="stepper">
+      <div className="container">
+        <div className="page-header">
+          <h1>{template.name}{isEdit && contract ? ` — #${contract.id}` : ''}</h1>
+        </div>
+        {error && <div className="error-message">{error}</div>}
+
+        <div className="split">
+          <div className="fill-pane">
+            <div className="progress"><div style={{ width: `${((step + 1) / Math.max(vars.length, 1)) * 100}%` }} /></div>
+            <div className="pcount">{Math.min(step + 1, vars.length)} / {vars.length} · të plotësuara: {filled}</div>
+
+            {current && (
+              <>
+                <div className="var-label">{labelFor(current)}</div>
+                <div className="var-hint">variabla: {'{{' + current + '}}'}</div>
+                <input
+                  className="var-input"
+                  type={type}
+                  autoFocus
+                  value={variables[current] ?? ''}
+                  inputMode={type === 'number' ? 'decimal' : undefined}
+                  onChange={(e) => setVar(current, e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleNext(); }}
+                />
+              </>
+            )}
+
+            <div className="btn-row">
+              <button className="btn btn-outline" onClick={handleBack}>‹ Prapa</button>
+              <button className="btn btn-primary" onClick={handleNext} disabled={saving}>
+                {saving ? 'Duke u ruajtur...' : step < vars.length - 1 ? 'Vazhdo →' : 'Gjenero PDF →'}
+              </button>
+            </div>
+            <div className="autosave">Draft-i ruhet automatikisht në server.</div>
+          </div>
+
+          {contract && previewHtml && (
+            <div className="preview-pane">
+              <div className="doc" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ContractStepper;

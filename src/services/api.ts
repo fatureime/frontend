@@ -931,4 +931,106 @@ export const invoiceItemsApi = {
   },
 };
 
+// Contract template API
+export interface ContractTemplate {
+  id: number;
+  name: string;
+  description: string | null;
+  content: string;
+  is_active: boolean;
+  variables: string[];
+  created_by: { id: number; email: string } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Contract {
+  id: number;
+  title: string;
+  status: 'draft' | 'generated';
+  variables: Record<string, string>;
+  template: { id: number; name: string; variables: string[] } | null;
+  business: { id: number; business_name: string } | null;
+  has_pdf: boolean;
+  created_by: { id: number; email: string } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const contractTemplatesApi = {
+  async getTemplates(page?: number, limit?: number): Promise<PaginatedResponse<ContractTemplate>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) params.page = page.toString();
+    if (limit !== undefined) params.limit = limit.toString();
+    const response = await api.get('/contract-templates', { params });
+    return response.data;
+  },
+
+  async getTemplate(id: number): Promise<ContractTemplate> {
+    const response = await api.get(`/contract-templates/${id}`);
+    return response.data;
+  },
+
+  async getTemplateVariables(id: number): Promise<{ variables: { name: string }[]; count: number }> {
+    const response = await api.get(`/contract-templates/${id}/variables`);
+    return response.data;
+  },
+
+  async createTemplate(data: { name: string; description?: string | null; content: string; is_active?: boolean }): Promise<ContractTemplate> {
+    const response = await api.post('/contract-templates', data);
+    return response.data;
+  },
+
+  async updateTemplate(id: number, data: Partial<{ name: string; description: string | null; content: string; is_active: boolean }>): Promise<ContractTemplate> {
+    const response = await api.put(`/contract-templates/${id}`, data);
+    return response.data;
+  },
+
+  async deleteTemplate(id: number): Promise<{ message: string }> {
+    const response = await api.delete(`/contract-templates/${id}`);
+    return response.data;
+  },
+};
+
+// Contract API
+export const contractsApi = {
+  async getContracts(page?: number, limit?: number): Promise<PaginatedResponse<Contract>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) params.page = page.toString();
+    if (limit !== undefined) params.limit = limit.toString();
+    const response = await api.get('/contracts', { params });
+    return response.data;
+  },
+
+  async getContract(id: number): Promise<Contract> {
+    const response = await api.get(`/contracts/${id}`);
+    return response.data;
+  },
+
+  async createContract(data: { template_id: number; business_id: number; title: string; variables: Record<string, string> }): Promise<Contract> {
+    const response = await api.post('/contracts', data);
+    return response.data;
+  },
+
+  async updateContract(id: number, data: Partial<{ title: string; variables: Record<string, string> }>): Promise<Contract> {
+    const response = await api.put(`/contracts/${id}`, data);
+    return response.data;
+  },
+
+  async deleteContract(id: number): Promise<{ message: string }> {
+    const response = await api.delete(`/contracts/${id}`);
+    return response.data;
+  },
+
+  async getPreview(id: number): Promise<{ html: string }> {
+    const response = await api.get(`/contracts/${id}/preview`);
+    return response.data;
+  },
+
+  async downloadPdf(id: number): Promise<Blob> {
+    const response = await api.get(`/contracts/${id}/pdf`, { responseType: 'blob' });
+    return response.data;
+  },
+};
+
 export default api;
