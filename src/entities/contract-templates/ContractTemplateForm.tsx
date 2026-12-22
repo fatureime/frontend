@@ -6,7 +6,7 @@ import WysiwygEditor from '../../components/WysiwygEditor';
 import '../contracts/contracts.scss';
 
 const extractVars = (html: string): string[] => {
-  const found = [...html.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)].map((m) => m[1]);
+  const found = [...html.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/gu)].map((m) => m[1]);
   return [...new Set(found)];
 };
 

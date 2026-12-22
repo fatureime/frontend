@@ -39,7 +39,8 @@ const PlaceholderMark = Mark.create({
       insertPlaceholder:
         (name: string) =>
         ({ commands }: any) => {
-          if (!/^[a-zA-Z0-9_]+$/.test(name)) return false;
+          // allow unicode letters (ë, ç), digits, underscores and spaces
+          if (!/^[\p{L}\p{N}_ ]+$/u.test(name)) return false;
           return commands.insertContent({
             type: 'text',
             text: `{{${name}}}`,
@@ -114,7 +115,7 @@ const WysiwygEditor = ({ content, onChange, placeholder }: WysiwygEditorProps) =
   const addVariable = () => {
     if (!editor) return;
     const name = window.prompt('Emri i variablës (p.sh. bleresi):');
-    if (name && /^[a-zA-Z0-9_]+$/.test(name.trim())) {
+    if (name && /^[\p{L}\p{N}_ ]+$/u.test(name.trim())) {
       (editor.chain().focus() as any).insertPlaceholder(name.trim()).run();
     }
   };
