@@ -1,6 +1,7 @@
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Mark, mergeAttributes } from '@tiptap/core';
+import { isWordHtml, sanitizeWordHtml, docxFileToHtml, isDocxFile } from './wordPaste';
 import './WysiwygEditor.scss';
 
 /**
@@ -66,6 +67,41 @@ const WysiwygEditor = ({ content, onChange, placeholder }: WysiwygEditorProps) =
       attributes: {
         class: 'wysiwyg-editor__content',
         'data-placeholder': placeholder || 'Shkruaj dokumentin...',
+      },
+      // Preserve formatting when pasting from Word (mso- HTML) and
+      // accept .docx files pasted/dropped directly (converted via mammoth)
+      handlePaste: (_view, event) => {
+        const ed = editor;
+        if (!ed) return false;
+        const files = Array.from(event.clipboardData?.files ?? []);
+        const docx = files.find(isDocxFile);
+        if (docx) {
+          event.preventDefault();
+          docxFileToHtml(docx).then((html) => {
+            ed.chain().focus().insertContent(html).run();
+          });
+          return true;
+        }
+        const html = event.clipboardData?.getData('text/html') ?? '';
+        if (html && isWordHtml(html)) {
+          event.preventDefault();
+          ed.chain().focus().insertContent(sanitizeWordHtml(html)).run();
+          return true;
+        }
+        return false;
+      },
+      handleDrop: (view, event) => {
+        const ed = editor;
+        if (!ed) return false;
+        const files = Array.from(event.dataTransfer?.files ?? []);
+        const docx = files.find(isDocxFile);
+        if (!docx) return false;
+        event.preventDefault();
+        docxFileToHtml(docx).then((html) => {
+          const pos = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY })?.pos;
+          ed.chain().focus().insertContentAt(pos ?? ed.state.selection.anchor, html).run();
+        });
+        return true;
       },
     },
   });
