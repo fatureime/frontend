@@ -24,11 +24,14 @@ const styleToFormatting = (style: string): { wrap?: string; keep?: string } => {
   if (/font-style\s*:\s*italic/i.test(style)) wrap.push('i');
   if (/text-decoration[^;]*:\s*[^;]*underline/i.test(style)) wrap.push('u');
   if (/text-decoration[^;]*:\s*[^;]*line-through/i.test(style)) wrap.push('s');
+  // Preserve alignment (Word sends text-align in style or align attr)
+  const align = /text-align\s*:\s*(left|center|right|justify)/i.exec(style);
+  if (align) keep = (keep ? keep + ';' : '') + `text-align:${align[1].toLowerCase()}`;
   const size = /font-size\s*:\s*([\d.]+)\s*(pt|px)/i.exec(style);
   if (size) {
     const pt = size[2].toLowerCase() === 'px' ? parseFloat(size[1]) * 0.75 : parseFloat(size[1]);
     if (pt >= 18) wrap.push('h2'); else if (pt >= 14) wrap.push('h3');
-    keep = `font-size:${pt.toFixed(1)}pt`;
+    keep = (keep ? keep + ';' : '') + `font-size:${pt.toFixed(1)}pt`;
   }
   return { wrap: wrap.join(''), keep };
 };
@@ -42,11 +45,15 @@ export const sanitizeWordHtml = (html: string): string => {
   doc.querySelectorAll('*').forEach((el) => {
     const cls = el.getAttribute('class') || '';
 
-    // MsoHeadingN -> real heading
+    // MsoHeadingN -> real heading (carry over alignment)
     for (const [msClass, tag] of Object.entries(MS_CLASS_TAG)) {
       if (cls.split(/\s+/).includes(msClass)) {
         const h = doc.createElement(tag);
         h.innerHTML = el.innerHTML;
+        const st = el.getAttribute('style') || '';
+        const align = /text-align\s*:\s*(left|center|right|justify)/i.exec(st)?.[1]
+          ?? (/^(left|center|right|justify)$/i.test(el.getAttribute('align') || '') ? el.getAttribute('align')!.toLowerCase() : null);
+        if (align) h.setAttribute('style', `text-align:${align}`);
         el.replaceWith(h);
         return;
       }
@@ -81,6 +88,12 @@ export const sanitizeWordHtml = (html: string): string => {
       if (el.tagName !== 'SPAN' || !el.getAttribute('style')) el.removeAttribute('style');
     }
     el.removeAttribute('lang');
+    // align="center" (Word attribute on p/table/td) -> text-align style
+    const alignAttr = el.getAttribute('align');
+    if (alignAttr && /^(left|center|right|justify)$/i.test(alignAttr)) {
+      const cur = el.getAttribute('style') || '';
+      el.setAttribute('style', (cur ? cur.replace(/text-align\s*:\s*\w+;?/i, '') + ';' : '') + `text-align:${alignAttr.toLowerCase()}`);
+    }
     el.removeAttribute('align');
   });
 

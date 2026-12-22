@@ -1,5 +1,6 @@
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import TextAlign from '@tiptap/extension-text-align';
 import { Mark, mergeAttributes } from '@tiptap/core';
 import { isWordHtml, sanitizeWordHtml, docxFileToHtml, isDocxFile } from './wordPaste';
 import './WysiwygEditor.scss';
@@ -57,7 +58,11 @@ interface WysiwygEditorProps {
 
 const WysiwygEditor = ({ content, onChange, placeholder }: WysiwygEditorProps) => {
   const editor = useEditor({
-    extensions: [StarterKit, PlaceholderMark],
+    extensions: [
+      StarterKit,
+      PlaceholderMark,
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    ],
     content,
     immediatelyRender: false,
     onUpdate: ({ editor }: { editor: Editor }) => {
@@ -128,6 +133,10 @@ const WysiwygEditor = ({ content, onChange, placeholder }: WysiwygEditorProps) =
         <span className="wysiwyg-sep" />
         <button type="button" className={btn(editor?.isActive('bulletList') ?? false)} onClick={() => editor?.chain().focus().toggleBulletList().run()} title="Bullet list">•</button>
         <button type="button" className={btn(editor?.isActive('orderedList') ?? false)} onClick={() => editor?.chain().focus().toggleOrderedList().run()} title="Ordered list">1.</button>
+        <span className="wysiwyg-sep" />
+        <button type="button" className={btn(editor?.isActive({ textAlign: 'left' }) ?? true)} onClick={() => editor?.chain().focus().setTextAlign('left').run()} title="Majtas">⯇</button>
+        <button type="button" className={btn(editor?.isActive({ textAlign: 'center' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('center').run()} title="Mes">☰</button>
+        <button type="button" className={btn(editor?.isActive({ textAlign: 'right' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('right').run()} title="Djathtas">⯈</button>
         <span className="wysiwyg-sep" />
         <button type="button" onClick={() => editor?.chain().focus().undo().run()} title="Undo">↶</button>
         <button type="button" onClick={() => editor?.chain().focus().redo().run()} title="Redo">↷</button>
