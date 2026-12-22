@@ -226,7 +226,7 @@ const InvoiceForm = () => {
   }, [taxes]);
 
   // Debounce refs for expensive calculations
-  const debounceTimers = useRef<Record<string, NodeJS.Timeout>>({});
+  const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   // Update item - update value immediately, debounce only the expensive calculations
   const updateItem = useCallback((id: string, field: keyof InvoiceItemForm, value: any) => {
