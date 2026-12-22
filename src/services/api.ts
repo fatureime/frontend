@@ -1027,9 +1027,20 @@ export const contractsApi = {
     return response.data;
   },
 
-  async downloadPdf(id: number): Promise<Blob> {
+  async downloadPdf(id: number): Promise<{ blob: Blob; filename: string }> {
     const response = await api.get(`/contracts/${id}/pdf`, { responseType: 'blob' });
-    return response.data;
+    const disposition = response.headers['content-disposition'] as string | undefined;
+    let filename = `kontrata-${id}.pdf`;
+    if (disposition) {
+      const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+      const ascii = /filename="([^"]+)"/i.exec(disposition);
+      if (utf8) {
+        try { filename = decodeURIComponent(utf8[1]); } catch { filename = ascii?.[1] || filename; }
+      } else if (ascii) {
+        filename = ascii[1];
+      }
+    }
+    return { blob: response.data, filename };
   },
 };
 

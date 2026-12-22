@@ -22,7 +22,7 @@ const ContractViewPage = () => {
       const c = await contractsApi.getContract(parseInt(id));
       setContract(c);
       if (c.has_pdf) {
-        const blob = await contractsApi.downloadPdf(c.id);
+        const { blob } = await contractsApi.downloadPdf(c.id);
         setPdfUrl(window.URL.createObjectURL(blob));
       }
     } catch (err: any) {
@@ -46,11 +46,11 @@ const ContractViewPage = () => {
 
   const handleDownload = async () => {
     if (!contract) return;
-    const blob = await contractsApi.downloadPdf(contract.id);
+    const { blob, filename } = await contractsApi.downloadPdf(contract.id);
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `kontrata-${contract.id}.pdf`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
