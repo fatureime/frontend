@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// '' (prod) means same-origin /api behind the HTTPS nginx proxy; only fall
+// back to localhost:8000 when the variable is not set at all (dev without .env)
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
 // Create axios instance
 const api: AxiosInstance = axios.create({

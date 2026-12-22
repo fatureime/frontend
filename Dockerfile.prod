@@ -6,6 +6,11 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
+# Prod always talks to the API same-origin (/api via nginx HTTPS proxy).
+# Empty string wins over any VITE_API_URL in a stray .env file.
+ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL}
+
 # Install dependencies
 RUN npm ci
 
