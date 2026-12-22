@@ -4,9 +4,15 @@ import { contractTemplatesApi, contractsApi, ContractTemplate, Contract } from '
 import { useAuth } from '../../contexts/useAuth';
 import './contracts.scss';
 
-const inputTypeFor = (name: string): 'date' | 'number' | 'text' => {
+type VarType = 'text' | 'date' | 'currency';
+
+// Declared {{name:type}} wins; otherwise infer from the variable name
+const inputTypeFor = (name: string, declared?: string): VarType => {
+  if (declared === 'date') return 'date';
+  if (declared === 'currency') return 'currency';
+  if (declared === 'text') return 'text';
   if (/date|data/i.test(name)) return 'date';
-  if (/amount|cmimi|price|shuma|total|pagesa/i.test(name)) return 'number';
+  if (/amount|cmimi|price|shuma|total|pagesa|paga/i.test(name)) return 'currency';
   return 'text';
 };
 
@@ -40,6 +46,7 @@ const ContractStepper = () => {
   const [error, setError] = useState<string | null>(null);
 
   const vars = useMemo(() => template?.variables ?? [], [template]);
+  const types = useMemo(() => template?.variable_types ?? (contract?.template?.variable_types ?? {}), [template, contract]);
 
   const load = useCallback(async () => {
     try {
@@ -143,7 +150,7 @@ const ContractStepper = () => {
   }
 
   const current = vars[step];
-  const type = current ? inputTypeFor(current) : 'text';
+  const type: VarType = current ? inputTypeFor(current, types[current]) : 'text';
   const filled = vars.filter((v) => (variables[v] ?? '').trim() !== '').length;
 
   return (
@@ -162,16 +169,35 @@ const ContractStepper = () => {
             {current && (
               <>
                 <div className="var-label">{labelFor(current)}</div>
-                <div className="var-hint">variabla: {'{{' + current + '}}'}</div>
-                <input
-                  className="var-input"
-                  type={type}
-                  autoFocus
-                  value={variables[current] ?? ''}
-                  inputMode={type === 'number' ? 'decimal' : undefined}
-                  onChange={(e) => setVar(current, e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleNext(); }}
-                />
+                <div className="var-hint">
+                  variabla: {'{{' + current + (types[current] && types[current] !== 'text' ? ':' + types[current] : '') + '}}'}
+                  {types[current] && types[current] !== 'text' && <> · <b>{types[current]}</b></>}
+                </div>
+                {type === 'currency' ? (
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="var-input"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      autoFocus
+                      placeholder="0.00"
+                      value={variables[current] ?? ''}
+                      onChange={(e) => setVar(current, e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleNext(); }}
+                    />
+                    <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', color: '#5f6368', fontSize: 18 }}>€</span>
+                  </div>
+                ) : (
+                  <input
+                    className="var-input"
+                    type={type === 'date' ? 'date' : 'text'}
+                    autoFocus
+                    value={variables[current] ?? ''}
+                    onChange={(e) => setVar(current, e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleNext(); }}
+                  />
+                )}
               </>
             )}
 

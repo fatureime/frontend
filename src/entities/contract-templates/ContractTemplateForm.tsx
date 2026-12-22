@@ -5,9 +5,13 @@ import { useAuth } from '../../contexts/useAuth';
 import WysiwygEditor from '../../components/WysiwygEditor';
 import '../contracts/contracts.scss';
 
-const extractVars = (html: string): string[] => {
-  const found = [...html.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/gu)].map((m) => m[1]);
-  return [...new Set(found)];
+// {{name}} or {{name:type}} -> [{name, type}]
+const extractVars = (html: string): { name: string; type: string }[] => {
+  const found = [...html.matchAll(/\{\{\s*([^{}:]+?)\s*(?::\s*([a-zA-Z]+)\s*)?\}\}/gu)]
+    .map((m) => ({ name: m[1].trim(), type: (m[2] || 'text').toLowerCase() }));
+  const seen = new Map<string, string>();
+  for (const v of found) if (!seen.has(v.name)) seen.set(v.name, v.type);
+  return [...seen.entries()].map(([name, type]) => ({ name, type }));
 };
 
 const ContractTemplateForm = () => {
@@ -110,7 +114,10 @@ const ContractTemplateForm = () => {
             <h4>Variablat ({vars.length})</h4>
             {vars.length === 0 && <div className="meta">Asnjë variabël ende.</div>}
             {vars.map((v) => (
-              <span className="var-chip" key={v}>{'{{' + v + '}}'}</span>
+              <span className="var-chip" key={v.name} title={v.type}>
+                {'{{' + v.name + (v.type !== 'text' ? ':' + v.type : '') + '}}'}
+                {v.type !== 'text' && <em style={{ fontStyle: 'normal', opacity: .6 }}> · {v.type}</em>}
+              </span>
             ))}
           </div>
         </div>

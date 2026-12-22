@@ -939,6 +939,7 @@ export interface ContractTemplate {
   content: string;
   is_active: boolean;
   variables: string[];
+  variable_types: Record<string, string>;
   created_by: { id: number; email: string } | null;
   created_at: string;
   updated_at: string;
@@ -949,7 +950,7 @@ export interface Contract {
   title: string;
   status: 'draft' | 'generated';
   variables: Record<string, string>;
-  template: { id: number; name: string; variables: string[] } | null;
+  template: { id: number; name: string; variables: string[]; variable_types: Record<string, string> } | null;
   business: { id: number; business_name: string } | null;
   has_pdf: boolean;
   created_by: { id: number; email: string } | null;
@@ -971,7 +972,7 @@ export const contractTemplatesApi = {
     return response.data;
   },
 
-  async getTemplateVariables(id: number): Promise<{ variables: { name: string }[]; count: number }> {
+  async getTemplateVariables(id: number): Promise<{ variables: { name: string; type: string }[]; count: number }> {
     const response = await api.get(`/contract-templates/${id}/variables`);
     return response.data;
   },
