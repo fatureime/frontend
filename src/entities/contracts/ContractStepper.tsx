@@ -87,21 +87,29 @@ const ContractStepper = () => {
     return created.id;
   }, [isEdit, contract, templateIdParam, businessIdParam, template]);
 
-  const loadPreview = useCallback(async (cid: number) => {
+  // Live preview from step 1: contract preview when a draft exists,
+  // otherwise render the template directly with current variables
+  const loadPreview = useCallback(async () => {
     try {
-      const res = await contractsApi.getPreview(cid);
+      const res = contract
+        ? await contractsApi.getPreview(contract.id)
+        : await contractTemplatesApi.previewTemplate(parseInt(templateIdParam ?? '0'), variables);
       setPreviewHtml(res.html);
     } catch {
       // preview is best-effort
     }
-  }, []);
+  }, [contract, templateIdParam, variables]);
+
+  useEffect(() => {
+    const t = setTimeout(loadPreview, 300);
+    return () => clearTimeout(t);
+  }, [loadPreview]);
 
   const handleNext = async () => {
     try {
       setSaving(true);
       setError(null);
       const cid = await persist(variables);
-      if (cid) await loadPreview(cid);
       if (step < vars.length - 1) {
         setStep(step + 1);
         window.scrollTo({ top: 0 });
@@ -176,7 +184,7 @@ const ContractStepper = () => {
             <div className="autosave">Draft-i ruhet automatikisht në server.</div>
           </div>
 
-          {contract && previewHtml && (
+          {previewHtml && (
             <div className="preview-pane">
               <div className="doc" dangerouslySetInnerHTML={{ __html: previewHtml }} />
             </div>

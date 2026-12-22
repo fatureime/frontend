@@ -976,6 +976,11 @@ export const contractTemplatesApi = {
     return response.data;
   },
 
+  async previewTemplate(id: number, variables: Record<string, string>): Promise<{ html: string }> {
+    const response = await api.post(`/contract-templates/${id}/preview`, { variables });
+    return response.data;
+  },
+
   async createTemplate(data: { name: string; description?: string | null; content: string; is_active?: boolean }): Promise<ContractTemplate> {
     const response = await api.post('/contract-templates', data);
     return response.data;
