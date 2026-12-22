@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GridPaginationModel } from '@mui/x-data-grid';
 import { tenantsApi, Tenant } from '../../services/api';
 import { useAuth } from '../../contexts/useAuth';
 import TenantsList from './TenantsList';
@@ -16,6 +17,8 @@ const TenantsPage = () => {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState(0);
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('tenants-view-mode');
     return (saved === 'list' || saved === 'grid') ? saved : 'list';
@@ -28,14 +31,15 @@ const TenantsPage = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await tenantsApi.getTenants();
-      setTenants(data);
+      const data = await tenantsApi.getTenants(paginationModel.page + 1, paginationModel.pageSize);
+      setTenants(data.data);
+      setTotalCount(data.total);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i hapësirëmarrësve');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [paginationModel.page, paginationModel.pageSize]);
 
   useEffect(() => {
     // Redirect if user is not part of an admin tenant
@@ -159,6 +163,9 @@ const TenantsPage = () => {
               tenants={tenants}
               loading={loading}
               error={null}
+              totalCount={totalCount}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}

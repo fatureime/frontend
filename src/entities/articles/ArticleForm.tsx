@@ -34,18 +34,18 @@ const ArticleForm = () => {
 
   const loadBusinesses = useCallback(async () => {
     try {
-      const data = await businessesApi.getBusinesses();
-      setBusinesses(data);
-      
+      const data = await businessesApi.getBusinesses(1, 100);
+      setBusinesses(data.data);
+
       if (businessId) {
-        const foundBusiness = data.find(b => b.id === businessId);
+        const foundBusiness = data.data.find(b => b.id === businessId);
         if (foundBusiness) {
           setCurrentBusiness(foundBusiness);
           setSelectedBusinessId(foundBusiness.id);
         }
-      } else if (data.length > 0) {
-        setCurrentBusiness(data[0]);
-        setSelectedBusinessId(data[0].id);
+      } else if (data.data.length > 0) {
+        setCurrentBusiness(data.data[0]);
+        setSelectedBusinessId(data.data[0].id);
       }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i bizneseve');

@@ -1,4 +1,4 @@
-import { DataGrid, GridRenderCellParams } from '@mui/x-data-grid';
+import { DataGrid, GridRenderCellParams, GridPaginationModel } from '@mui/x-data-grid';
 import { Select, MenuItem, Box, IconButton, Menu } from '@mui/material';
 import PrintIcon from '@mui/icons-material/Print';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -12,6 +12,9 @@ interface InvoicesListProps {
   invoices: Invoice[];
   loading: boolean;
   error: string | null;
+  totalCount: number;
+  paginationModel: GridPaginationModel;
+  onPaginationModelChange: (model: GridPaginationModel) => void;
   onView: (invoiceId: number) => void;
   onEdit: (invoiceId: number) => void;
   onDelete: (invoiceId: number) => void;
@@ -31,6 +34,9 @@ const InvoicesList = ({
   invoices,
   loading,
   error,
+  totalCount,
+  paginationModel,
+  onPaginationModelChange,
   onView,
   onEdit,
   onDelete,
@@ -290,12 +296,11 @@ const InvoicesList = ({
             onRowSelectionModelChange={(newSelection) => {
               onSelectionChange(newSelection as number[]);
             }}
+            paginationMode="server"
+            rowCount={totalCount}
+            paginationModel={paginationModel}
+            onPaginationModelChange={onPaginationModelChange}
             pageSizeOptions={[10, 25, 50, 100]}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 25 },
-              },
-            }}
             loading={loading}
             sx={{
               width: '100%',

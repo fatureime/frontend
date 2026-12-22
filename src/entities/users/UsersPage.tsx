@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GridPaginationModel } from '@mui/x-data-grid';
 import { usersApi, User } from '../../services/api';
 import { useAuth } from '../../contexts/useAuth';
 import Button from '../../components/Button';
@@ -17,6 +18,8 @@ const UsersPage = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState(0);
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('users-view-mode');
     return (saved === 'list' || saved === 'grid') ? saved : 'list';
@@ -29,14 +32,15 @@ const UsersPage = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await usersApi.getUsers();
-      setUsers(data);
+      const data = await usersApi.getUsers(undefined, paginationModel.page + 1, paginationModel.pageSize);
+      setUsers(data.data);
+      setTotalCount(data.total);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [paginationModel.page, paginationModel.pageSize]);
 
   useEffect(() => {
     // Redirect if user is not admin
@@ -159,6 +163,9 @@ const UsersPage = () => {
               users={users}
               loading={loading}
               error={null}
+              totalCount={totalCount}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}

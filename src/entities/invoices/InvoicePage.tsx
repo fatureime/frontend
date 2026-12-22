@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GridPaginationModel } from '@mui/x-data-grid';
 import { invoicesApi, Invoice, invoiceStatusesApi, InvoiceStatus } from '../../services/api';
 import InvoicesList from './InvoicesList';
 import InvoicesGrid from './InvoicesGrid';
@@ -13,9 +14,22 @@ type InvoiceStatusCode = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
 
 const InvoicePage = () => {
   const navigate = useNavigate();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  
+  // List view pagination state
+  const [listInvoices, setListInvoices] = useState<Invoice[]>([]);
+  const [listPaginationModel, setListPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
+  const [listTotalCount, setListTotalCount] = useState<number>(0);
+  const [listLoading, setListLoading] = useState(true);
+  
+  // Grid view pagination state
+  const [gridInvoices, setGridInvoices] = useState<Invoice[]>([]);
+  const [gridCurrentPage, setGridCurrentPage] = useState<number>(1);
+  const [gridHasMore, setGridHasMore] = useState<boolean>(true);
+  const [gridLoading, setGridLoading] = useState(true);
+  const [gridLoadingMore, setGridLoadingMore] = useState(false);
+  
+  // Shared state
   const [invoiceStatuses, setInvoiceStatuses] = useState<InvoiceStatus[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadingIds, setDownloadingIds] = useState<Set<number>>(new Set());
   const [exportingExcel, setExportingExcel] = useState(false);
@@ -26,9 +40,9 @@ const InvoicePage = () => {
     return (saved === 'list' || saved === 'grid') ? saved : 'grid';
   });
 
-
   // Refs to prevent concurrent API calls
   const loadingInvoicesRef = useRef(false);
+  const loadingMoreRef = useRef(false);
 
   // Status label mapping (Albanian)
   const statusLabels: Record<string, string> = {
@@ -48,31 +62,91 @@ const InvoicePage = () => {
     }
   }, []);
 
-  const loadInvoices = useCallback(async () => {
+  // Load invoices for list view (server-side pagination)
+  const loadListInvoices = useCallback(async (page: number, pageSize: number) => {
     if (loadingInvoicesRef.current) return; // Prevent concurrent calls
     loadingInvoicesRef.current = true;
     try {
-      setLoading(true);
+      setListLoading(true);
       setError(null);
       
-      // Always show all invoices
-      const data = await invoicesApi.getAllInvoices();
-      setInvoices(data);
+      const response = await invoicesApi.getAllInvoices(page + 1, pageSize); // API uses 1-based page
+      setListInvoices(response.data);
+      setListTotalCount(response.total);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i faturave');
     } finally {
-      setLoading(false);
+      setListLoading(false);
       loadingInvoicesRef.current = false;
     }
   }, []);
+
+  // Load initial page for grid view
+  const loadGridInvoicesInitial = useCallback(async () => {
+    if (loadingInvoicesRef.current) return;
+    loadingInvoicesRef.current = true;
+    try {
+      setGridLoading(true);
+      setError(null);
+      
+      const response = await invoicesApi.getAllInvoices(1, 25);
+      setGridInvoices(response.data);
+      setGridCurrentPage(1);
+      setGridHasMore(response.hasMore);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Dështoi ngarkimi i faturave');
+    } finally {
+      setGridLoading(false);
+      loadingInvoicesRef.current = false;
+    }
+  }, []);
+
+  // Load more invoices for grid view (infinite scroll)
+  const loadGridInvoicesMore = useCallback(async () => {
+    if (loadingMoreRef.current || !gridHasMore) return;
+    loadingMoreRef.current = true;
+    try {
+      setGridLoadingMore(true);
+      setError(null);
+      
+      const nextPage = gridCurrentPage + 1;
+      const response = await invoicesApi.getAllInvoices(nextPage, 25);
+      setGridInvoices(prev => [...prev, ...response.data]);
+      setGridCurrentPage(nextPage);
+      setGridHasMore(response.hasMore);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Dështoi ngarkimi i faturave');
+    } finally {
+      setGridLoadingMore(false);
+      loadingMoreRef.current = false;
+    }
+  }, [gridCurrentPage, gridHasMore]);
+
+  // Handle list view pagination change
+  const handleListPaginationChange = useCallback((model: GridPaginationModel) => {
+    setListPaginationModel(model);
+    loadListInvoices(model.page, model.pageSize);
+  }, [loadListInvoices]);
 
   useEffect(() => {
     loadInvoiceStatuses();
   }, [loadInvoiceStatuses]);
 
+  // Load initial data based on view mode
   useEffect(() => {
-    loadInvoices();
-  }, [loadInvoices]);
+    if (viewMode === 'list') {
+      loadListInvoices(listPaginationModel.page, listPaginationModel.pageSize);
+    } else {
+      loadGridInvoicesInitial();
+    }
+  }, [viewMode]); // Only run when view mode changes
+
+  // Reload when list pagination changes
+  useEffect(() => {
+    if (viewMode === 'list') {
+      loadListInvoices(listPaginationModel.page, listPaginationModel.pageSize);
+    }
+  }, [listPaginationModel.page, listPaginationModel.pageSize, viewMode, loadListInvoices]);
 
   const handleCreate = () => {
     navigate('/invoices/create');
@@ -92,14 +166,21 @@ const InvoicePage = () => {
     }
 
     try {
-      // Get business ID from the invoice
-      const invoice = invoices.find(inv => inv.id === invoiceId);
+      // Get business ID from the invoice - check both list and grid invoices
+      const invoice = listInvoices.find(inv => inv.id === invoiceId) || 
+                     gridInvoices.find(inv => inv.id === invoiceId);
       if (!invoice || !invoice.issuer?.id) {
         setError('Nuk mund të gjej biznesin e faturës');
         return;
       }
       await invoicesApi.deleteInvoice(invoice.issuer.id, invoiceId);
-      await loadInvoices();
+      // Reload current view
+      if (viewMode === 'list') {
+        await loadListInvoices(listPaginationModel.page, listPaginationModel.pageSize);
+      } else {
+        // Reset grid view to page 1
+        await loadGridInvoicesInitial();
+      }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi fshirja e faturës');
     }
@@ -107,8 +188,9 @@ const InvoicePage = () => {
 
   const handleStatusChange = async (invoiceId: number, newStatus: InvoiceStatusCode) => {
     try {
-      // Get business ID from the invoice
-      const invoice = invoices.find(inv => inv.id === invoiceId);
+      // Get business ID from the invoice - check both list and grid invoices
+      const invoice = listInvoices.find(inv => inv.id === invoiceId) || 
+                     gridInvoices.find(inv => inv.id === invoiceId);
       if (!invoice || !invoice.issuer?.id) {
         setError('Nuk mund të gjej biznesin e faturës');
         return;
@@ -116,7 +198,15 @@ const InvoicePage = () => {
       await invoicesApi.updateInvoice(invoice.issuer.id, invoiceId, {
         status: newStatus,
       });
-      await loadInvoices();
+      // Reload current view
+      if (viewMode === 'list') {
+        await loadListInvoices(listPaginationModel.page, listPaginationModel.pageSize);
+      } else {
+        // Update the invoice in the grid array
+        setGridInvoices(prev => prev.map(inv => 
+          inv.id === invoiceId ? { ...inv, status: newStatus } : inv
+        ));
+      }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ndryshimi i statusit');
     }
@@ -126,7 +216,8 @@ const InvoicePage = () => {
   const handleDownloadPdf = async (invoiceId: number, invoiceNumber: string) => {
     try {
       // Get business ID from the invoice
-      const invoice = invoices.find(inv => inv.id === invoiceId);
+      const invoice = listInvoices.find(inv => inv.id === invoiceId) ||
+                     gridInvoices.find(inv => inv.id === invoiceId);
       if (!invoice || !invoice.issuer?.id) {
         setError('Nuk mund të gjej biznesin e faturës');
         return;
@@ -187,6 +278,14 @@ const InvoicePage = () => {
   const handleViewModeChange = (mode: ViewMode) => {
     setViewMode(mode);
     localStorage.setItem('invoices-view-mode', mode);
+    // Reset pagination when switching views
+    if (mode === 'list') {
+      setListPaginationModel({ page: 0, pageSize: 25 });
+    } else {
+      setGridInvoices([]);
+      setGridCurrentPage(1);
+      setGridHasMore(true);
+    }
   };
 
   const handleToggleView = () => {
@@ -207,7 +306,10 @@ const InvoicePage = () => {
   };
 
 
-  if (loading) {
+  const currentInvoices = viewMode === 'list' ? listInvoices : gridInvoices;
+  const isLoading = viewMode === 'list' ? listLoading : gridLoading;
+
+  if (isLoading && currentInvoices.length === 0) {
     return (
       <div className="invoice-page">
         <div className="container">
@@ -231,13 +333,18 @@ const InvoicePage = () => {
                   try {
                     for (const invoiceId of selectedInvoiceIds) {
                       // Get business ID from the invoice
-                      const invoice = invoices.find(inv => inv.id === invoiceId);
+                      const invoice = currentInvoices.find(inv => inv.id === invoiceId);
                       if (invoice && invoice.issuer?.id) {
                         await invoicesApi.deleteInvoice(invoice.issuer.id, invoiceId);
                       }
                     }
                     setSelectedInvoiceIds([]);
-                    await loadInvoices();
+                    // Reload current view
+                    if (viewMode === 'list') {
+                      await loadListInvoices(listPaginationModel.page, listPaginationModel.pageSize);
+                    } else {
+                      await loadGridInvoicesInitial();
+                    }
                   } catch (err: any) {
                     setError(err.response?.data?.error || 'Dështoi fshirja e faturave');
                   }
@@ -253,7 +360,7 @@ const InvoicePage = () => {
             <button 
               onClick={handleExportToExcel} 
               className="btn btn-secondary"
-              disabled={exportingExcel || invoices.length === 0}
+              disabled={exportingExcel || currentInvoices.length === 0}
               title="Eksporto në Excel"
             >
               {exportingExcel ? 'Duke u eksportuar...' : 'Eksporto në Excel'}
@@ -294,9 +401,12 @@ const InvoicePage = () => {
         <div className="invoice-content">
           {viewMode === 'list' ? (
             <InvoicesList
-              invoices={invoices}
-              loading={loading}
+              invoices={listInvoices}
+              loading={listLoading}
               error={null}
+              totalCount={listTotalCount}
+              paginationModel={listPaginationModel}
+              onPaginationModelChange={handleListPaginationChange}
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}
@@ -313,8 +423,11 @@ const InvoicePage = () => {
             />
           ) : (
             <InvoicesGrid
-              invoices={invoices}
-              loading={loading}
+              invoices={gridInvoices}
+              loading={gridLoading}
+              loadingMore={gridLoadingMore}
+              hasMore={gridHasMore}
+              onLoadMore={loadGridInvoicesMore}
               error={null}
               onView={handleView}
               onEdit={handleEdit}

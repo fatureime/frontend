@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GridPaginationModel } from '@mui/x-data-grid';
 import { articlesApi, Article, businessesApi, Business } from '../../services/api';
 import { useAuth } from '../../contexts/useAuth';
 import Button from '../../components/Button';
@@ -22,6 +23,8 @@ const ArticlesPage = () => {
   const [selectedBusinessId, setSelectedBusinessId] = useState<number | null>(currentBusinessId);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [totalArticles, setTotalArticles] = useState(0);
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('articles-view-mode');
     return (saved === 'list' || saved === 'grid') ? saved : 'list';
@@ -29,20 +32,20 @@ const ArticlesPage = () => {
 
   const loadBusinesses = useCallback(async () => {
     try {
-      const data = await businessesApi.getBusinesses();
-      setBusinesses(data);
-      
+      const data = await businessesApi.getBusinesses(1, 100);
+      setBusinesses(data.data);
+
       // Set current business based on issuer_business_id from user context or selected business
       const targetBusinessId = selectedBusinessId || currentBusinessId;
       if (targetBusinessId) {
-        const foundBusiness = data.find(b => b.id === targetBusinessId);
+        const foundBusiness = data.data.find(b => b.id === targetBusinessId);
         if (foundBusiness) {
           setBusiness(foundBusiness);
         }
-      } else if (data.length > 0 && isAdminTenant) {
+      } else if (data.data.length > 0 && isAdminTenant) {
         // If no issuer_business_id and admin tenant, use first available business
-        setBusiness(data[0]);
-        setSelectedBusinessId(data[0].id);
+        setBusiness(data.data[0]);
+        setSelectedBusinessId(data.data[0].id);
       }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i bizneseve');
@@ -66,14 +69,15 @@ const ArticlesPage = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await articlesApi.getArticles(targetBusinessId);
-      setArticles(data);
+      const data = await articlesApi.getArticles(targetBusinessId, paginationModel.page + 1, paginationModel.pageSize);
+      setArticles(data.data);
+      setTotalArticles(data.total);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i artikujve');
     } finally {
       setLoading(false);
     }
-  }, [selectedBusinessId, currentBusinessId]);
+  }, [selectedBusinessId, currentBusinessId, paginationModel.page, paginationModel.pageSize]);
 
   useEffect(() => {
     if (!currentBusinessId && !isAdminTenant) {
@@ -198,6 +202,9 @@ const ArticlesPage = () => {
               articles={articles}
               loading={loading}
               error={null}
+              totalCount={totalArticles}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}

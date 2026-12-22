@@ -1,4 +1,5 @@
-import { Card, CardContent, CardActions, Button, IconButton, Typography, Box, Chip, useMediaQuery, useTheme } from '@mui/material';
+import { useEffect, useRef } from 'react';
+import { Card, CardContent, CardActions, Button, IconButton, Typography, Box, Chip, useMediaQuery, useTheme, CircularProgress } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -11,6 +12,9 @@ import './BusinessesGrid.scss';
 interface BusinessesGridProps {
   businesses: Business[];
   loading: boolean;
+  loadingMore: boolean;
+  hasMore: boolean;
+  onLoadMore: () => void;
   error: string | null;
   onView: (business: Business) => void;
   onEdit: (business: Business) => void;
@@ -21,6 +25,9 @@ interface BusinessesGridProps {
 const BusinessesGrid = ({
   businesses,
   loading,
+  loadingMore,
+  hasMore,
+  onLoadMore,
   error,
   onView,
   onEdit,
@@ -29,6 +36,34 @@ const BusinessesGrid = ({
 }: BusinessesGridProps) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // IntersectionObserver for infinite scroll
+  useEffect(() => {
+    if (!hasMore || loadingMore || loading) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          onLoadMore();
+        }
+      },
+      {
+        rootMargin: '100px', // Trigger 100px before the sentinel is visible
+      }
+    );
+
+    const currentSentinel = sentinelRef.current;
+    if (currentSentinel) {
+      observer.observe(currentSentinel);
+    }
+
+    return () => {
+      if (currentSentinel) {
+        observer.unobserve(currentSentinel);
+      }
+    };
+  }, [hasMore, loadingMore, loading, onLoadMore]);
 
   // Configure filters for businesses
   const filterConfig: GridFilterConfig = {
@@ -95,7 +130,7 @@ const BusinessesGrid = ({
     setFilters,
     setSort,
   } = useGridFilters<Business>({
-    data: businesses,
+    data: businesses || [],
     config: filterConfig,
     initialSort: filterConfig.defaultSort,
   });
@@ -147,8 +182,9 @@ const BusinessesGrid = ({
               Nuk u gjetën subjekte që përputhen me filtrat.
             </Typography>
           ) : (
-            <Box className="business-cards" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2 }}>
-              {filteredAndSortedBusinesses.map((business) => {
+            <>
+              <Box className="business-cards" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2 }}>
+                {filteredAndSortedBusinesses.map((business) => {
             const isIssuer = issuerBusinessId === business.id;
             return (
               <Card key={business.id} className="business-card" sx={{ display: 'flex', flexDirection: 'column' }}>
@@ -295,7 +331,26 @@ const BusinessesGrid = ({
               </Card>
             );
           })}
-            </Box>
+              </Box>
+              
+              {/* Infinite scroll sentinel and loading indicator */}
+              {hasMore && (
+                <Box 
+                  ref={sentinelRef}
+                  sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    alignItems: 'center', 
+                    padding: 3,
+                    minHeight: 100
+                  }}
+                >
+                  {loadingMore && (
+                    <CircularProgress size={40} />
+                  )}
+                </Box>
+              )}
+            </>
           )}
         </>
       )}

@@ -1,4 +1,4 @@
-import { DataGrid, GridRenderCellParams } from '@mui/x-data-grid';
+import { DataGrid, GridRenderCellParams, GridPaginationModel } from '@mui/x-data-grid';
 import { Box, Chip, IconButton } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
@@ -10,6 +10,9 @@ interface UsersListProps {
   users: User[];
   loading: boolean;
   error: string | null;
+  totalCount: number;
+  paginationModel: GridPaginationModel;
+  onPaginationModelChange: (model: GridPaginationModel) => void;
   onView: (user: User) => void;
   onEdit: (user: User) => void;
   onDelete: (userId: number) => void;
@@ -20,6 +23,9 @@ const UsersList = ({
   users,
   loading,
   error,
+  totalCount,
+  paginationModel,
+  onPaginationModelChange,
   onView,
   onEdit,
   onDelete,
@@ -212,12 +218,11 @@ const UsersList = ({
             ]}
             getRowId={(row: User) => row.id}
             disableRowSelectionOnClick
+            paginationMode="server"
+            rowCount={totalCount}
+            paginationModel={paginationModel}
+            onPaginationModelChange={onPaginationModelChange}
             pageSizeOptions={[10, 25, 50]}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 25 },
-              },
-            }}
             loading={loading}
             sx={{
               width: '100%',

@@ -21,8 +21,8 @@ const InviteUserForm = () => {
   const loadTenants = useCallback(async () => {
     if (!isAdminTenant) return;
     try {
-      const data = await tenantsApi.getTenants();
-      setTenants(data);
+      const data = await tenantsApi.getTenants(1, 100);
+      setTenants(data.data);
     } catch (err: any) {
       console.error('Failed to load tenants:', err);
     }

@@ -21,8 +21,7 @@ const TenantView = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await tenantsApi.getTenants();
-      const foundTenant = data.find(t => t.id === parseInt(id));
+      const foundTenant = await tenantsApi.getTenant(parseInt(id));
       if (foundTenant) {
         setTenant(foundTenant);
       } else {

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GridPaginationModel } from '@mui/x-data-grid';
 import { bankAccountsApi, businessesApi, BankAccount, Business } from '../../services/api';
 import { useAuth } from '../../contexts/useAuth';
 import BankAccountsList from './BankAccountsList';
@@ -22,16 +23,17 @@ const BankAccountsPage = () => {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('bank-accounts-view-mode');
     return (saved === 'list' || saved === 'grid') ? saved : 'list';
   });
 
-  const loadBusinesses = useCallback(async () => {
+  const loadBusinesses = useCallback(async (): Promise<Business[]> => {
     try {
-      const data = await businessesApi.getBusinesses();
-      setBusinesses(data);
-      return data;
+      const data = await businessesApi.getBusinesses(1, 100);
+      setBusinesses(data.data);
+      return data.data;
     } catch (err: any) {
       setError(err.response?.data?.error || 'Dështoi ngarkimi i bizneseve');
       return [];
@@ -54,8 +56,9 @@ const BankAccountsPage = () => {
 
       // For normal tenants, only load bank accounts for their tenant's business
       let businessesToLoad = businessesList;
-      if (!isAdminTenant && user?.tenant?.issuer_business_id) {
-        const tenantBusiness = businessesList.find(b => b.id === user.tenant.issuer_business_id);
+      const issuerBusinessId = user?.tenant?.issuer_business_id;
+      if (!isAdminTenant && issuerBusinessId) {
+        const tenantBusiness = businessesList.find(b => b.id === issuerBusinessId);
         if (tenantBusiness) {
           businessesToLoad = [tenantBusiness];
         } else {
@@ -71,8 +74,8 @@ const BankAccountsPage = () => {
       
       for (const business of businessesToLoad) {
         try {
-          const accounts = await bankAccountsApi.getBankAccounts(business.id);
-          const accountsWithBusiness = accounts.map(account => ({
+          const accounts = await bankAccountsApi.getBankAccounts(business.id, 1, 100);
+          const accountsWithBusiness = accounts.data.map(account => ({
             ...account,
             business: business
           }));
@@ -203,6 +206,9 @@ const BankAccountsPage = () => {
               bankAccounts={bankAccounts}
               loading={loading}
               error={null}
+              totalCount={bankAccounts.length}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}

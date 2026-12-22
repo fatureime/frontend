@@ -94,18 +94,18 @@ const InvoiceForm = () => {
   // Load data
   const loadBusinesses = useCallback(async () => {
     try {
-      const data = await businessesApi.getBusinesses();
-      setBusinesses(data);
-      
+      const data = await businessesApi.getBusinesses(1, 100);
+      setBusinesses(data.data);
+
       // Set default issuer: for admin tenants, first business; for normal tenants, their tenant's issuer business
-      if (data.length > 0) {
+      if (data.data.length > 0) {
         if (isAdminTenant) {
-          setIssuerId(data[0].id);
+          setIssuerId(data.data[0].id);
         } else {
           // For non-admin tenants, use their tenant's issuer business
           const issuerBusinessId = user?.tenant?.issuer_business_id;
           if (issuerBusinessId) {
-            const issuerBusiness = data.find(b => b.id === issuerBusinessId);
+            const issuerBusiness = data.data.find(b => b.id === issuerBusinessId);
             if (issuerBusiness) {
               setIssuerId(issuerBusiness.id);
             }
@@ -120,8 +120,8 @@ const InvoiceForm = () => {
   const loadArticles = useCallback(async () => {
     if (!issuerId) return;
     try {
-      const data = await articlesApi.getArticles(issuerId);
-      setArticles(data);
+      const data = await articlesApi.getArticles(issuerId, 1, 100);
+      setArticles(data.data);
     } catch (err: any) {
       console.error('Failed to load articles:', err);
     }

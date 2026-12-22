@@ -21,8 +21,7 @@ const UserView = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await usersApi.getUsers();
-      const foundUser = data.find(u => u.id === parseInt(id));
+      const foundUser = await usersApi.getUser(parseInt(id));
       if (foundUser) {
         setUser(foundUser);
       } else {

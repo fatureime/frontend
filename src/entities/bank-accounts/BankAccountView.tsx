@@ -20,15 +20,15 @@ const BankAccountView = () => {
       setError(null);
       
       // Load all businesses and their bank accounts to find the one with matching ID
-      const businessesList = await businessesApi.getBusinesses();
-      
+      const businessesList = (await businessesApi.getBusinesses(1, 100)).data;
+
       let foundAccount: BankAccount | null = null;
       let foundBusiness: Business | null = null;
 
       for (const businessItem of businessesList) {
         try {
-          const accounts = await bankAccountsApi.getBankAccounts(businessItem.id);
-          const account = accounts.find(a => a.id === parseInt(id));
+          const accounts = await bankAccountsApi.getBankAccounts(businessItem.id, 1, 100);
+          const account = accounts.data.find(a => a.id === parseInt(id));
           if (account) {
             foundAccount = account;
             foundBusiness = businessItem;

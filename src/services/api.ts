@@ -271,6 +271,19 @@ export interface Invoice {
   items?: InvoiceItem[];
 }
 
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+export interface PaginationModel {
+  page: number;
+  pageSize: number;
+}
+
 export interface CreateInvoiceData {
   receiver_id: number;
   invoice_date: string;
@@ -374,9 +387,17 @@ export const authApi = {
 export const tenantsApi = {
   /**
    * Get all tenants (admin tenants see all, regular users see only their own)
+   * Supports pagination via page and limit parameters
    */
-  async getTenants(): Promise<Tenant[]> {
-    const response = await api.get('/tenants');
+  async getTenants(page?: number, limit?: number): Promise<PaginatedResponse<Tenant>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
+    const response = await api.get('/tenants', { params });
     return response.data;
   },
 
@@ -409,9 +430,19 @@ export const tenantsApi = {
 export const usersApi = {
   /**
    * Get all users (admin users see their tenant's users, admin tenant users see all)
+   * Supports pagination via page and limit parameters
    */
-  async getUsers(tenantId?: number): Promise<User[]> {
-    const params = tenantId ? { tenant_id: tenantId } : {};
+  async getUsers(tenantId?: number, page?: number, limit?: number): Promise<PaginatedResponse<User>> {
+    const params: Record<string, string> = {};
+    if (tenantId) {
+      params.tenant_id = tenantId.toString();
+    }
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
     const response = await api.get('/users', { params });
     return response.data;
   },
@@ -469,9 +500,17 @@ export const usersApi = {
 export const businessesApi = {
   /**
    * Get all businesses (admin tenants see all, regular users see only their tenant's businesses)
+   * Supports pagination via page and limit parameters
    */
-  async getBusinesses(): Promise<Business[]> {
-    const response = await api.get('/businesses');
+  async getBusinesses(page?: number, limit?: number): Promise<PaginatedResponse<Business>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
+    const response = await api.get('/businesses', { params });
     return response.data;
   },
 
@@ -548,9 +587,17 @@ export const businessesApi = {
 export const articlesApi = {
   /**
    * Get all articles for a business
+   * Supports pagination via page and limit parameters
    */
-  async getArticles(businessId: number): Promise<Article[]> {
-    const response = await api.get(`/businesses/${businessId}/articles`);
+  async getArticles(businessId: number, page?: number, limit?: number): Promise<PaginatedResponse<Article>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
+    const response = await api.get(`/businesses/${businessId}/articles`, { params });
     return response.data;
   },
 
@@ -591,9 +638,17 @@ export const articlesApi = {
 export const bankAccountsApi = {
   /**
    * Get all bank accounts for a business
+   * Supports pagination via page and limit parameters
    */
-  async getBankAccounts(businessId: number): Promise<BankAccount[]> {
-    const response = await api.get(`/businesses/${businessId}/bank-accounts`);
+  async getBankAccounts(businessId: number, page?: number, limit?: number): Promise<PaginatedResponse<BankAccount>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
+    const response = await api.get(`/businesses/${businessId}/bank-accounts`, { params });
     return response.data;
   },
 
@@ -728,9 +783,17 @@ export const invoicesApi = {
 
   /**
    * Get all invoices (admin tenants only)
+   * Supports pagination via page and limit parameters
    */
-  async getAllInvoices(): Promise<Invoice[]> {
-    const response = await api.get('/invoices');
+  async getAllInvoices(page?: number, limit?: number): Promise<PaginatedResponse<Invoice>> {
+    const params: Record<string, string> = {};
+    if (page !== undefined) {
+      params.page = page.toString();
+    }
+    if (limit !== undefined) {
+      params.limit = limit.toString();
+    }
+    const response = await api.get('/invoices', { params });
     return response.data;
   },
 

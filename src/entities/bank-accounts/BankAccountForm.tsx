@@ -30,21 +30,22 @@ const BankAccountForm = () => {
 
   const loadBusinesses = useCallback(async () => {
     try {
-      const data = await businessesApi.getBusinesses();
-      setBusinesses(data);
-      if (data.length > 0 && !isEditMode) {
+      const data = await businessesApi.getBusinesses(1, 100);
+      setBusinesses(data.data);
+      if (data.data.length > 0 && !isEditMode) {
         // For normal tenants, automatically select the tenant's issuer business
-        if (!isAdminTenant && user?.tenant?.issuer_business_id) {
-          const issuerBusiness = data.find(b => b.id === user.tenant.issuer_business_id);
+        const issuerBusinessId = user?.tenant?.issuer_business_id;
+        if (!isAdminTenant && issuerBusinessId) {
+          const issuerBusiness = data.data.find(b => b.id === issuerBusinessId);
           if (issuerBusiness) {
             setSelectedBusinessId(issuerBusiness.id);
           } else {
             // Fallback to first business if issuer business not found
-            setSelectedBusinessId(data[0].id);
+            setSelectedBusinessId(data.data[0].id);
           }
         } else {
           // For admin tenants, select first business
-          setSelectedBusinessId(data[0].id);
+          setSelectedBusinessId(data.data[0].id);
         }
       }
     } catch (err: any) {
@@ -60,15 +61,15 @@ const BankAccountForm = () => {
       setError(null);
       
       // Load all businesses and their bank accounts to find the one with matching ID
-      const businessesList = await businessesApi.getBusinesses();
-      
+      const businessesList = (await businessesApi.getBusinesses(1, 100)).data;
+
       let foundAccount: BankAccount | null = null;
       let foundBusiness: Business | null = null;
 
       for (const businessItem of businessesList) {
         try {
-          const accounts = await bankAccountsApi.getBankAccounts(businessItem.id);
-          const account = accounts.find(a => a.id === parseInt(id));
+          const accounts = await bankAccountsApi.getBankAccounts(businessItem.id, 1, 100);
+          const account = accounts.data.find(a => a.id === parseInt(id));
           if (account) {
             foundAccount = account;
             foundBusiness = businessItem;

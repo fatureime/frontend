@@ -30,8 +30,8 @@ const Login = () => {
           }
 
           // Fetch businesses to get the first one
-          const businesses = await businessesApi.getBusinesses();
-          if (businesses.length > 0) {
+          const businesses = await businessesApi.getBusinesses(1, 1);
+          if (businesses.total > 0) {
             navigate('/invoices');
           } else {
             // No businesses, redirect to businesses page to create one
