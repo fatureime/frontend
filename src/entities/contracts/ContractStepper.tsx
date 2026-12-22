@@ -28,7 +28,7 @@ const labelFor = (name: string): string =>
 const ContractStepper = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const isAdminTenant = user?.tenant?.is_admin === true;
 
@@ -48,11 +48,21 @@ const ContractStepper = () => {
   const vars = useMemo(() => template?.variables ?? [], [template]);
   const types = useMemo(() => template?.variable_types ?? (contract?.template?.variable_types ?? {}), [template, contract]);
 
+  const contractIdParam = searchParams.get('contractId');
+
   const load = useCallback(async () => {
     try {
+      // resume an in-progress draft instead of starting over
+      if (contractIdParam && contract && contract.id === parseInt(contractIdParam)) return;
       setLoading(true);
       if (isEdit && id) {
         const c = await contractsApi.getContract(parseInt(id));
+        setContract(c);
+        setVariables(c.variables || {});
+        const t = await contractTemplatesApi.getTemplate(c.template!.id);
+        setTemplate(t);
+      } else if (contractIdParam) {
+        const c = await contractsApi.getContract(parseInt(contractIdParam));
         setContract(c);
         setVariables(c.variables || {});
         const t = await contractTemplatesApi.getTemplate(c.template!.id);
@@ -66,7 +76,7 @@ const ContractStepper = () => {
     } finally {
       setLoading(false);
     }
-  }, [id, isEdit, templateIdParam]);
+  }, [id, isEdit, templateIdParam, contractIdParam, contract]);
 
   useEffect(() => {
     if (user && !isAdminTenant) {
@@ -77,8 +87,9 @@ const ContractStepper = () => {
   }, [user, isAdminTenant, navigate, load]);
 
   const persist = useCallback(async (vars: Record<string, string>): Promise<number | null> => {
-    // returns contract id
-    if (isEdit && contract) {
+    // Create the draft ONCE, then update the same row on every step —
+    // never create a new contract per step.
+    if (contract) {
       const updated = await contractsApi.updateContract(contract.id, { variables: vars });
       setContract(updated);
       return updated.id;
@@ -91,8 +102,13 @@ const ContractStepper = () => {
       variables: vars,
     });
     setContract(created);
+    // keep the draft id in the URL so a refresh resumes this draft
+    setSearchParams((prev) => {
+      prev.set('contractId', String(created.id));
+      return prev;
+    }, { replace: true });
     return created.id;
-  }, [isEdit, contract, templateIdParam, businessIdParam, template]);
+  }, [contract, templateIdParam, businessIdParam, template, setSearchParams]);
 
   // Live preview from step 1: contract preview when a draft exists,
   // otherwise render the template directly with current variables
