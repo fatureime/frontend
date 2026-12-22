@@ -125,6 +125,31 @@ const Navbar = () => {
     if (path === '/invoice-statuses') {
       return 'Gjendjet e Faturave';
     }
+    // Contract routes
+    if (path === '/contracts/new/fill') {
+      return 'Plotëso Variablat';
+    }
+    if (path === '/contracts/new') {
+      return 'Kontratë e Re';
+    }
+    if (path.match(/^\/contracts\/\d+\/edit$/)) {
+      return 'Ndrysho Kontratën';
+    }
+    if (path.match(/^\/contracts\/\d+$/)) {
+      return 'Detajet e Kontratës';
+    }
+    if (path === '/contracts') {
+      return 'Kontratat';
+    }
+    if (path === '/contract-templates/create') {
+      return 'Shabllon i Ri';
+    }
+    if (path.match(/^\/contract-templates\/\d+\/edit$/)) {
+      return 'Ndrysho Shabllonin';
+    }
+    if (path === '/contract-templates') {
+      return 'Modelet e Kontratave';
+    }
     // Tax routes
     if (path.match(/^\/taxes\/\d+\/edit$/)) {
       return 'Ndrysho Taksë';
