@@ -8,6 +8,7 @@ const ContractNewPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdminTenant = user?.tenant?.is_admin === true;
+  const isAdmin = user?.roles?.includes('ROLE_ADMIN') === true;
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
@@ -72,7 +73,9 @@ const ContractNewPage = () => {
             {templates.length === 0 ? (
               <div className="empty">
                 Nuk ka shabllone aktive.{' '}
-                <button className="btn btn-secondary" onClick={() => navigate('/contract-templates/create')}>Krijo shabllon</button>
+                {isAdmin && (
+                  <button className="btn btn-secondary" onClick={() => navigate('/contract-templates/create')}>Krijo shabllon</button>
+                )}
               </div>
             ) : (
               <div className="card-list">

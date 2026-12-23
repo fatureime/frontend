@@ -292,13 +292,22 @@ const Navbar = () => {
                   Artikujt
                 </Link>
               )}
-              <Link 
-                to="/bank-accounts" 
+              <Link
+                to="/bank-accounts"
                 className="navbar__link"
                 onClick={closeMenu}
               >
                 Llogaritë Bankare
               </Link>
+              {user?.tenant?.is_admin && (
+                <Link
+                  to="/contracts"
+                  className="navbar__link"
+                  onClick={closeMenu}
+                >
+                  Kontratat
+                </Link>
+              )}
               {user?.roles?.includes('ROLE_ADMIN') && (
                 <div ref={adminMenuRef} className="navbar__admin-menu">
                   <button
@@ -348,15 +357,6 @@ const Navbar = () => {
                           onClick={closeMenu}
                         >
                           Gjendjet e Faturave
-                        </Link>
-                      )}
-                      {user?.tenant?.is_admin && (
-                        <Link
-                          to="/contracts"
-                          className="navbar__link navbar__link--submenu"
-                          onClick={closeMenu}
-                        >
-                          Kontratat
                         </Link>
                       )}
                       {user?.tenant?.is_admin && (

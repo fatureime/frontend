@@ -20,6 +20,8 @@ const ContractTemplateForm = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdminTenant = user?.tenant?.is_admin === true;
+  // Templates are managed in the admin area only
+  const canManageTemplates = isAdminTenant && user?.roles?.includes('ROLE_ADMIN') === true;
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -49,8 +51,12 @@ const ContractTemplateForm = () => {
       navigate('/businesses');
       return;
     }
+    if (user && isAdminTenant && !canManageTemplates) {
+      navigate('/contracts');
+      return;
+    }
     load();
-  }, [user, isAdminTenant, navigate, load]);
+  }, [user, isAdminTenant, canManageTemplates, navigate, load]);
 
   const handleSave = async () => {
     try {
@@ -70,7 +76,7 @@ const ContractTemplateForm = () => {
     }
   };
 
-  if (!isAdminTenant) return null;
+  if (!isAdminTenant || !canManageTemplates) return null;
   if (initialLoading) return <div className="templates-page"><div className="container"><div className="loading">Duke u ngarkuar...</div></div></div>;
 
   const vars = extractVars(content);

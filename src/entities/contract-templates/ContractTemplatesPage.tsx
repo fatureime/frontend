@@ -8,6 +8,8 @@ const ContractTemplatesPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdminTenant = user?.tenant?.is_admin === true;
+  // Templates are managed in the admin area only
+  const canManageTemplates = isAdminTenant && user?.roles?.includes('ROLE_ADMIN') === true;
 
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
   const [total, setTotal] = useState(0);
@@ -35,8 +37,12 @@ const ContractTemplatesPage = () => {
       navigate('/businesses');
       return;
     }
-    if (isAdminTenant) load();
-  }, [user, isAdminTenant, navigate, load]);
+    if (user && isAdminTenant && !canManageTemplates) {
+      navigate('/contracts');
+      return;
+    }
+    if (canManageTemplates) load();
+  }, [user, isAdminTenant, canManageTemplates, navigate, load]);
 
   const handleDelete = async (id: number) => {
     if (!window.confirm('Jeni të sigurt që dëshironi të fshini këtë shabllon?')) return;
@@ -48,7 +54,7 @@ const ContractTemplatesPage = () => {
     }
   };
 
-  if (!isAdminTenant) return null;
+  if (!isAdminTenant || !canManageTemplates) return null;
 
   return (
     <div className="templates-page">

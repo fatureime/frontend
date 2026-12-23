@@ -8,6 +8,7 @@ const ContractsPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdminTenant = user?.tenant?.is_admin === true;
+  const isAdmin = user?.roles?.includes('ROLE_ADMIN') === true;
 
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [total, setTotal] = useState(0);
@@ -56,7 +57,9 @@ const ContractsPage = () => {
         <div className="page-header">
           <h1>Kontratat</h1>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-outline" onClick={() => navigate('/contract-templates')}>Shabllonet</button>
+            {isAdmin && (
+              <button className="btn btn-outline" onClick={() => navigate('/contract-templates')}>Shabllonet</button>
+            )}
             <button className="btn btn-primary" onClick={() => navigate('/contracts/new')}>+ Kontratë e re</button>
           </div>
         </div>
