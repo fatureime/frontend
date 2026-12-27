@@ -22,6 +22,15 @@ export function canUseServiceTracker(user: ReturnType<typeof useAuth>['user']): 
 }
 
 /**
+ * Generic module permission: allowed unless explicitly false
+ * (all users have the permissions JSON with defaults, so a missing key means allowed).
+ */
+export function canUseModule(user: ReturnType<typeof useAuth>['user'], module: 'invoices' | 'contracts' | 'services'): boolean {
+  if (!user) return false;
+  return (user.permissions?.[module] ?? true) !== false;
+}
+
+/**
  * Route guard for /services: requires main tenant + services permission.
  * When entering (no fresh tracker auth), asks for the user's own password first
  * (POST /api/auth/verify-password). 3 failed attempts → logout → /login.

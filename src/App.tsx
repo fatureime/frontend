@@ -198,7 +198,7 @@ function App() {
             <Route
               path="/invoices"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <InvoicePage />
                 </ProtectedRoute>
               }
@@ -206,7 +206,7 @@ function App() {
             <Route
               path="/invoices/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <InvoiceForm />
                 </ProtectedRoute>
               }
@@ -220,7 +220,7 @@ function App() {
             <Route
               path="/invoices/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <InvoiceForm />
                 </ProtectedRoute>
               }
@@ -228,7 +228,7 @@ function App() {
             <Route
               path="/invoices/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <InvoiceView />
                 </ProtectedRoute>
               }
@@ -236,7 +236,7 @@ function App() {
             <Route
               path="/contracts"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractsPage />
                 </ProtectedRoute>
               }
@@ -244,7 +244,7 @@ function App() {
             <Route
               path="/contracts/new"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractNewPage />
                 </ProtectedRoute>
               }
@@ -252,7 +252,7 @@ function App() {
             <Route
               path="/contracts/new/fill"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractStepper />
                 </ProtectedRoute>
               }
@@ -260,7 +260,7 @@ function App() {
             <Route
               path="/contracts/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractViewPage />
                 </ProtectedRoute>
               }
@@ -268,7 +268,7 @@ function App() {
             <Route
               path="/contracts/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractStepper />
                 </ProtectedRoute>
               }
@@ -276,7 +276,7 @@ function App() {
             <Route
               path="/contract-templates"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractTemplatesPage />
                 </ProtectedRoute>
               }
@@ -284,7 +284,7 @@ function App() {
             <Route
               path="/contract-templates/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractTemplateForm />
                 </ProtectedRoute>
               }
@@ -292,7 +292,7 @@ function App() {
             <Route
               path="/contract-templates/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="contracts">
                   <ContractTemplateForm />
                 </ProtectedRoute>
               }

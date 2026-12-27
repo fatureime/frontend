@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
-import { canUseServiceTracker } from './RequireServiceAccess';
+import { canUseServiceTracker, canUseModule } from './RequireServiceAccess';
 import './Navbar.scss';
 
 const Navbar = () => {
@@ -271,7 +271,7 @@ const Navbar = () => {
                   </span>
                 )}
               </div>
-              {user?.tenant?.issuer_business_id && (
+              {user?.tenant?.issuer_business_id && canUseModule(user, 'invoices') && (
                 <Link 
                   to="/invoices" 
                   className="navbar__link"
@@ -312,7 +312,7 @@ const Navbar = () => {
               >
                 Llogaritë Bankare
               </Link>
-              {user?.tenant?.is_admin && (
+              {user?.tenant?.is_admin && canUseModule(user, 'contracts') && (
                 <Link
                   to="/contracts"
                   className="navbar__link"
