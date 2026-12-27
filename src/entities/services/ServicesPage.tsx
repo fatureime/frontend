@@ -67,6 +67,14 @@ const ServicesPage = () => {
     }
   }, [periods, selectedPeriod, periodParam, setSearchParams]);
 
+  // browser tab title while on this page
+  useEffect(() => {
+    document.title = 'Shërbime mujore - Fatureime';
+    return () => {
+      document.title = 'Fatureime';
+    };
+  }, []);
+
   const loadMatrix = useCallback(async (pid: number) => {
     setLoading(true);
     setError('');
