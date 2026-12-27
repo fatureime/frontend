@@ -1,3 +1,4 @@
+@use '../../styles/variables' as *;
 .user-form {
   background: white;
   border: 1px solid #e0e0e0;
@@ -133,5 +134,24 @@
         width: 100%;
       }
     }
+  }
+}
+
+.permissions-fieldset {
+  border: 1px solid $border-color;
+  border-radius: $border-radius;
+  padding: 14px 16px;
+
+  legend {
+    font-size: 13px;
+    font-weight: 700;
+    color: $primary;
+    padding: 0 6px;
+  }
+
+  .checkbox-label {
+    align-items: flex-start;
+
+    input { margin-top: 3px; }
   }
 }

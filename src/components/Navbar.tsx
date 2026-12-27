@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
+import { canUseServiceTracker } from './RequireServiceAccess';
 import './Navbar.scss';
 
 const Navbar = () => {
@@ -24,6 +25,9 @@ const Navbar = () => {
     }
     if (path === '/about') {
       return 'Rreth Nesh';
+    }
+    if (path === '/services') {
+      return 'Shërbimet';
     }
     if (path === '/signup') {
       return 'Regjistrohuni';
@@ -290,6 +294,15 @@ const Navbar = () => {
                   onClick={closeMenu}
                 >
                   Artikujt
+                </Link>
+              )}
+              {canUseServiceTracker(user) && (
+                <Link
+                  to="/services"
+                  className="navbar__link"
+                  onClick={closeMenu}
+                >
+                  Shërbimet
                 </Link>
               )}
               <Link

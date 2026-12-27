@@ -17,6 +17,7 @@ const UserForm = () => {
     email: '',
     roles: ['ROLE_USER'],
     is_active: true,
+    permissions: { invoices: true, contracts: true, services: false } as Record<string, boolean>,
     tenant_id: null as number | null,
     password: '',
   });
@@ -49,6 +50,7 @@ const UserForm = () => {
           email: foundUser.email,
           roles: foundUser.roles || ['ROLE_USER'],
           is_active: foundUser.is_active,
+          permissions: foundUser.permissions ?? { invoices: true, contracts: true, services: false },
           tenant_id: foundUser.tenant?.id || null,
           password: '',
         });
@@ -82,6 +84,7 @@ const UserForm = () => {
           email: formData.email,
           roles: formData.roles,
           is_active: formData.is_active,
+          permissions: formData.permissions,
         };
 
         // Only include password if provided
@@ -222,6 +225,30 @@ const UserForm = () => {
             <span>Aktiv</span>
           </label>
         </div>
+
+        <fieldset className="permissions-fieldset">
+          <legend>Lejimet e moduleve (permissions)</legend>
+          {(['invoices', 'contracts', 'services'] as const).map((mod) => (
+            <label className="checkbox-label" key={mod}>
+              <input
+                type="checkbox"
+                checked={formData.permissions[mod] ?? false}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    permissions: { ...prev.permissions, [mod]: e.target.checked },
+                  }))
+                }
+                disabled={loading}
+              />
+              <span>
+                {mod === 'invoices' && 'Sistemi i faturave'}
+                {mod === 'contracts' && 'Sistemi i kontratave'}
+                {mod === 'services' && 'Shërbimet mujore (service tracker) — vetëm në tenant-in kryesor; kërkon fjalëkalim në hyrje'}
+              </span>
+            </label>
+          ))}
+        </fieldset>
 
         {tenants.length > 0 && (
           <div className="form-group">

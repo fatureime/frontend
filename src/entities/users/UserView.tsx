@@ -159,6 +159,15 @@ const UserView = () => {
                 <span>{user.roles?.join(', ') || 'ROLE_USER'}</span>
               </div>
 
+              <div className="detail-row">
+                <strong>Lejimet e moduleve:</strong>
+                <span>
+                  {['invoices', 'contracts', 'services']
+                    .map((m) => `${m}: ${user.permissions?.[m] ? 'po' : 'jo'}`)
+                    .join(' · ')}
+                </span>
+              </div>
+
               {user.tenant && (
                 <div className="detail-row">
                   <strong>Hapësirëmarrësi:</strong>

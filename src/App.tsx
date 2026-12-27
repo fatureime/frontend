@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { AuthProvider } from './contexts/AuthContext'
 import Navbar from './components/Navbar'
@@ -39,6 +39,8 @@ import ContractsPage from './entities/contracts/ContractsPage'
 import ContractNewPage from './entities/contracts/ContractNewPage'
 import ContractStepper from './entities/contracts/ContractStepper'
 import ContractViewPage from './entities/contracts/ContractViewPage'
+import ServicesPage from './entities/services/ServicesPage'
+import RequireServiceAccess from './components/RequireServiceAccess'
 import './styles/main.scss'
 import './App.scss'
 
@@ -48,15 +50,24 @@ const theme = createTheme({
   },
 })
 
+// Rendered inside BrowserRouter — hides the navbar on the standalone /services page
+function NavbarGate() {
+  const location = useLocation();
+  if (location.pathname.startsWith('/services')) return null;
+  return (
+    <div className="App__navbar">
+      <Navbar />
+    </div>
+  );
+}
+
 function App() {
   return (
     <ThemeProvider theme={theme}>
       <BrowserRouter>
         <AuthProvider>
           <div className="App">
-            <div className="App__navbar">
-              <Navbar />
-            </div>
+            <NavbarGate />
             <div className="App__content">
               <Routes>
             <Route path="/" element={<Login />} />
@@ -388,6 +399,16 @@ function App() {
               element={
                 <ProtectedRoute>
                   <TaxForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/services"
+              element={
+                <ProtectedRoute>
+                  <RequireServiceAccess>
+                    <ServicesPage />
+                  </RequireServiceAccess>
                 </ProtectedRoute>
               }
             />

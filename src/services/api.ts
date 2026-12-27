@@ -89,6 +89,7 @@ export interface User {
   id: number;
   email: string;
   roles: string[];
+  permissions?: Record<string, boolean>;
   email_verified: boolean;
   is_active: boolean;
   tenant: Tenant | null;
@@ -319,6 +320,14 @@ export const authApi = {
   },
 
   /**
+   * Verify the current user's own password (service tracker entry gate / idle re-auth)
+   */
+  async verifyPassword(password: string): Promise<{ valid: boolean }> {
+    const response = await api.post('/auth/verify-password', { password });
+    return response.data;
+  },
+
+  /**
    * Login user
    */
   async login(data: LoginData): Promise<AuthResponse> {
@@ -476,6 +485,11 @@ export const usersApi = {
   /**
    * Update a user
    */
+  async updatePermissions(id: number, permissions: Record<string, boolean>): Promise<User> {
+    const response = await api.patch(`/users/${id}/permissions`, { permissions });
+    return response.data;
+  },
+
   async updateUser(id: number, data: UpdateUserData): Promise<User> {
     const response = await api.put(`/users/${id}`, data);
     return response.data;
@@ -1049,6 +1063,124 @@ export const contractsApi = {
       }
     }
     return { blob: response.data, filename };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Service tracker (/services) — monthly client × service matrix
+// ---------------------------------------------------------------------------
+
+export type ServiceStatus = 'todo' | 'done' | 'zero' | 'not_needed';
+
+export const SERVICE_STATUSES: ServiceStatus[] = ['todo', 'done', 'zero', 'not_needed'];
+
+/** next status in rotation order (badge click) */
+export function nextStatus(current: ServiceStatus): ServiceStatus {
+  const i = SERVICE_STATUSES.indexOf(current);
+  return SERVICE_STATUSES[(i + 1) % SERVICE_STATUSES.length];
+}
+
+export interface ServiceFieldDef {
+  field: string;   // column name, e.g. 'paga'
+  code: string;    // short title, e.g. 'PAGA'
+  label: string;   // full name subtitle
+}
+
+export interface Client {
+  id: number;
+  name: string;
+  nipt: string;
+  username: string | null;
+  password: string | null;
+  tenant_id: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ServicePeriod {
+  id: number;
+  label: string; // '2026-01'
+  year: number;
+  month: number;
+  status: 'open' | 'closed';
+  tenant_id: number;
+  created_at?: string;
+}
+
+export interface ClientServicePeriodRow {
+  id: number;
+  client_id?: number;
+  period_id?: number;
+  statuses: Record<string, ServiceStatus>;
+  comment: string | null;
+  updated_at?: string;
+  client?: Client; // present in matrix payload
+}
+
+export interface MatrixPayload {
+  period: ServicePeriod;
+  services: ServiceFieldDef[];
+  rows: ClientServicePeriodRow[];
+}
+
+export const clientsApi = {
+  async getClients(): Promise<Client[]> {
+    const response = await api.get('/clients');
+    return response.data;
+  },
+  async createClient(data: { name: string; nipt: string; username?: string; password?: string }): Promise<Client> {
+    const response = await api.post('/clients', data);
+    return response.data;
+  },
+  async updateClient(id: number, data: Partial<{ name: string; nipt: string; username: string | null; password: string | null }>): Promise<Client> {
+    const response = await api.put(`/clients/${id}`, data);
+    return response.data;
+  },
+  async deleteClient(id: number): Promise<{ message: string }> {
+    const response = await api.delete(`/clients/${id}`);
+    return response.data;
+  },
+};
+
+export const servicePeriodsApi = {
+  async getPeriods(): Promise<ServicePeriod[]> {
+    const response = await api.get('/service-periods');
+    return response.data;
+  },
+  async createPeriod(data: { year: number; month: number }): Promise<ServicePeriod> {
+    const response = await api.post('/service-periods', data);
+    return response.data;
+  },
+  /** Create the month after the latest period, copying one fresh row per client (all todo). Admin only. */
+  async rollover(fromPeriodId?: number): Promise<ServicePeriod> {
+    const response = await api.post('/service-periods/rollover', fromPeriodId ? { fromPeriodId } : {});
+    return response.data;
+  },
+};
+
+export const clientServicePeriodsApi = {
+  async getMatrix(periodId: number): Promise<MatrixPayload> {
+    const response = await api.get('/client-service-periods', { params: { periodId } });
+    return response.data;
+  },
+  async updateStatus(rowId: number, field: string, status: ServiceStatus): Promise<ClientServicePeriodRow> {
+    const response = await api.put(`/client-service-periods/${rowId}`, { field, status });
+    return response.data;
+  },
+  async rotate(rowId: number, field: string): Promise<ClientServicePeriodRow> {
+    const response = await api.post(`/client-service-periods/${rowId}/rotate`, { field });
+    return response.data;
+  },
+  async updateComment(rowId: number, comment: string): Promise<ClientServicePeriodRow> {
+    const response = await api.put(`/client-service-periods/${rowId}/comment`, { comment });
+    return response.data;
+  },
+  async bulk(periodId: number): Promise<{ created: number }> {
+    const response = await api.post('/client-service-periods/bulk', { periodId });
+    return response.data;
+  },
+  exportUrl(periodId: number): string {
+    return `${API_URL}/api/client-service-periods/export?periodId=${periodId}`;
   },
 };
 
