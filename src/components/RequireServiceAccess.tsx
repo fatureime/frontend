@@ -31,6 +31,20 @@ export function canUseModule(user: ReturnType<typeof useAuth>['user'], module: '
 }
 
 /**
+ * First page the user is allowed to open after login.
+ * 'invoices' is returned as a marker — the caller resolves it to
+ * /invoices or /businesses (when no business exists yet).
+ * Returns null when the user has no module access at all.
+ */
+export function firstAllowedPath(user: ReturnType<typeof useAuth>['user']): string | null {
+  if (!user) return null;
+  if (canUseModule(user, 'invoices')) return 'invoices';
+  if (canUseModule(user, 'contracts')) return '/contracts';
+  if (canUseServiceTracker(user)) return '/services';
+  return null;
+}
+
+/**
  * Route guard for /services: requires main tenant + services permission.
  * When entering (no fresh tracker auth), asks for the user's own password first
  * (POST /api/auth/verify-password). 3 failed attempts → logout → /login.

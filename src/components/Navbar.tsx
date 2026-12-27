@@ -280,14 +280,16 @@ const Navbar = () => {
                   Faturat
                 </Link>
               )}
-              <Link 
-                to="/businesses" 
-                className="navbar__link"
-                onClick={closeMenu}
-              >
-                Subjektet
-              </Link>
-              {user?.tenant?.issuer_business_id && (
+              {canUseModule(user, 'invoices') && (
+                <Link 
+                  to="/businesses" 
+                  className="navbar__link"
+                  onClick={closeMenu}
+                >
+                  Subjektet
+                </Link>
+              )}
+              {user?.tenant?.issuer_business_id && canUseModule(user, 'invoices') && (
                 <Link 
                   to="/articles" 
                   className="navbar__link"
@@ -305,13 +307,15 @@ const Navbar = () => {
                   Shërbimet
                 </Link>
               )}
-              <Link
-                to="/bank-accounts"
-                className="navbar__link"
-                onClick={closeMenu}
-              >
-                Llogaritë Bankare
-              </Link>
+              {canUseModule(user, 'invoices') && (
+                <Link
+                  to="/bank-accounts"
+                  className="navbar__link"
+                  onClick={closeMenu}
+                >
+                  Llogaritë Bankare
+                </Link>
+              )}
               {user?.tenant?.is_admin && canUseModule(user, 'contracts') && (
                 <Link
                   to="/contracts"
@@ -354,7 +358,7 @@ const Navbar = () => {
                       >
                         Përdoruesit
                       </Link>
-                      {user?.tenant?.is_admin && (
+                      {user?.tenant?.is_admin && canUseModule(user, 'invoices') && (
                         <Link 
                           to="/tenants" 
                           className="navbar__link navbar__link--submenu"
@@ -394,7 +398,7 @@ const Navbar = () => {
                   )}
                 </div>
               )}
-              {!user?.roles?.includes('ROLE_ADMIN') && user?.tenant?.is_admin && (
+              {!user?.roles?.includes('ROLE_ADMIN') && user?.tenant?.is_admin && canUseModule(user, 'invoices') && (
                 <Link 
                   to="/tenants" 
                   className="navbar__link"

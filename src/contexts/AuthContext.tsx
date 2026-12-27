@@ -62,6 +62,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       id: authResponse.user.id,
       email: authResponse.user.email,
       roles: authResponse.user.roles,
+      permissions: authResponse.user.permissions,
       email_verified: true, // If login succeeded, email is verified
       is_active: authResponse.user.is_active,
       tenant: authResponse.user.tenant,

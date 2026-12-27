@@ -83,6 +83,7 @@ export interface AuthResponse {
     id: number;
     email: string;
     roles: string[];
+    permissions?: Record<string, boolean>;
     is_active: boolean;
     tenant: Tenant | null;
   };

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { useAuth } from '../../contexts/useAuth';
 import { businessesApi } from '../../services/api';
+import { firstAllowedPath, canUseModule } from '../../components/RequireServiceAccess';
 import './Login.scss';
 
 const Login = () => {
@@ -16,35 +17,34 @@ const Login = () => {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated — to the first module the user has access to
   useEffect(() => {
-    const redirectToInvoices = async () => {
-      if (isAuthenticated && !isRedirecting) {
-        setIsRedirecting(true);
-        try {
-          // Try to use issuer business first, otherwise get first business
-          const issuerBusinessId = user?.tenant?.issuer_business_id;
-          if (issuerBusinessId) {
+    const redirectToFirstAllowed = async () => {
+      if (!isAuthenticated || isRedirecting) return;
+      const first = firstAllowedPath(user);
+      if (!first) return; // no module access — stay on the login page
+      setIsRedirecting(true);
+      try {
+        if (first === 'invoices') {
+          // Invoices module: go to /invoices, or /businesses if none exists yet
+          if (user?.tenant?.issuer_business_id) {
             navigate('/invoices');
             return;
           }
-
-          // Fetch businesses to get the first one
           const businesses = await businessesApi.getBusinesses(1, 1);
-          if (businesses.total > 0) {
-            navigate('/invoices');
-          } else {
-            // No businesses, redirect to businesses page to create one
-            navigate('/businesses');
-          }
-        } catch (err) {
-          // If fetching fails, redirect to businesses page
-          navigate('/businesses');
+          navigate(businesses.total > 0 ? '/invoices' : '/businesses');
+          return;
+        }
+        navigate(first);
+      } catch (err) {
+        // If the businesses check fails but invoices are allowed, still go to /invoices
+        if (canUseModule(user, 'invoices')) {
+          navigate('/invoices');
         }
       }
     };
 
-    redirectToInvoices();
+    redirectToFirstAllowed();
   }, [isAuthenticated, user, navigate]);
 
   if (isAuthenticated) {

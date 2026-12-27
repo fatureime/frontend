@@ -70,7 +70,7 @@ function App() {
             <Route
               path="/tenants"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <TenantsPage />
                 </ProtectedRoute>
               }
@@ -78,7 +78,7 @@ function App() {
             <Route
               path="/tenants/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <TenantForm />
                 </ProtectedRoute>
               }
@@ -86,7 +86,7 @@ function App() {
             <Route
               path="/tenants/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <TenantView />
                 </ProtectedRoute>
               }
@@ -94,7 +94,7 @@ function App() {
             <Route
               path="/tenants/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <TenantForm />
                 </ProtectedRoute>
               }
@@ -134,7 +134,7 @@ function App() {
             <Route
               path="/businesses"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BusinessesPage />
                 </ProtectedRoute>
               }
@@ -142,7 +142,7 @@ function App() {
             <Route
               path="/businesses/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BusinessForm />
                 </ProtectedRoute>
               }
@@ -150,7 +150,7 @@ function App() {
             <Route
               path="/businesses/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BusinessView />
                 </ProtectedRoute>
               }
@@ -158,7 +158,7 @@ function App() {
             <Route
               path="/businesses/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BusinessForm />
                 </ProtectedRoute>
               }
@@ -166,7 +166,7 @@ function App() {
             <Route
               path="/articles"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <ArticlesPage />
                 </ProtectedRoute>
               }
@@ -174,7 +174,7 @@ function App() {
             <Route
               path="/articles/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <ArticleForm />
                 </ProtectedRoute>
               }
@@ -182,7 +182,7 @@ function App() {
             <Route
               path="/articles/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <ArticleView />
                 </ProtectedRoute>
               }
@@ -190,7 +190,7 @@ function App() {
             <Route
               path="/articles/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <ArticleForm />
                 </ProtectedRoute>
               }
@@ -300,7 +300,7 @@ function App() {
             <Route
               path="/bank-accounts"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BankAccountsPage />
                 </ProtectedRoute>
               }
@@ -308,7 +308,7 @@ function App() {
             <Route
               path="/bank-accounts/create"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BankAccountForm />
                 </ProtectedRoute>
               }
@@ -316,7 +316,7 @@ function App() {
             <Route
               path="/bank-accounts/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BankAccountView />
                 </ProtectedRoute>
               }
@@ -324,7 +324,7 @@ function App() {
             <Route
               path="/bank-accounts/:id/edit"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute module="invoices">
                   <BankAccountForm />
                 </ProtectedRoute>
               }
