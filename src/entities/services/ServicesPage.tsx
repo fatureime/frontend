@@ -25,7 +25,6 @@ const ServicesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [periods, setPeriods] = useState<ServicePeriod[]>([]);
-  const [periodId, setPeriodId] = useState<number | null>(null);
   const [matrix, setMatrix] = useState<MatrixPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,20 +46,26 @@ const ServicesPage = () => {
     window.setTimeout(() => setToast(''), 2600);
   }, []);
 
+  // Single source of truth for the selected period is the ?period= URL param.
+  // selectedPeriod is derived from the periods list (URL label, else latest).
+  const selectedPeriod = useMemo(
+    () => (periodParam ? periods.find((p) => p.label === periodParam) : undefined) ?? periods[0] ?? null,
+    [periods, periodParam]
+  );
+  const periodId = selectedPeriod?.id ?? null;
+
   const loadPeriods = useCallback(async () => {
     const list = await servicePeriodsApi.getPeriods();
     setPeriods(list);
-    const fromUrl = periodParam ? list.find((p) => p.label === periodParam) : undefined;
-    const chosen = fromUrl ?? list[0] ?? null;
-    if (chosen && chosen.id !== periodId) {
-      setPeriodId(chosen.id);
-      setSearchParams({ period: chosen.label }, { replace: true });
-    }
-    if (!chosen && list.length === 0) {
-      setPeriodId(null);
-    }
     return list;
-  }, [periodParam, periodId, setSearchParams]);
+  }, []);
+
+  // keep the URL in sync when the param is missing or names an unknown period
+  useEffect(() => {
+    if (periods.length > 0 && selectedPeriod && selectedPeriod.label !== periodParam) {
+      setSearchParams({ period: selectedPeriod.label }, { replace: true });
+    }
+  }, [periods, selectedPeriod, periodParam, setSearchParams]);
 
   const loadMatrix = useCallback(async (pid: number) => {
     setLoading(true);
@@ -142,15 +147,13 @@ const ServicesPage = () => {
     try {
       const newPeriod = await servicePeriodsApi.rollover();
       await loadPeriods();
-      setPeriodId(newPeriod.id);
+      // only the URL changes; selectedPeriod/periodId derive from it — no state race
       setSearchParams({ period: newPeriod.label }, { replace: true });
       showToast(`Perioda ${newPeriod.label} u krijua — të gjitha shërbimet "Për tu bërë"`);
     } catch {
       showToast('Gabim gjatë krijimit të periodës.');
     }
   };
-
-  const selectedPeriod = useMemo(() => periods.find((p) => p.id === periodId) ?? null, [periods, periodId]);
 
   const copyText = async (value: string, label: string) => {
     try {
@@ -177,7 +180,6 @@ const ServicesPage = () => {
                     key={p.id}
                     className={`period-item ${p.id === periodId ? 'on' : ''}`}
                     onClick={() => {
-                      setPeriodId(p.id);
                       setSearchParams({ period: p.label }, { replace: true });
                       setPeriodMenuOpen(false);
                     }}
