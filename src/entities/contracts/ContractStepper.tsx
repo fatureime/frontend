@@ -51,9 +51,12 @@ const ContractStepper = () => {
   const contractIdParam = searchParams.get('contractId');
 
   const load = useCallback(async () => {
+    // resume an in-progress draft instead of starting over
+    if (contractIdParam && contract && contract.id === parseInt(contractIdParam)) return;
+    // edit mode: the contract is already in state — reloading would loop
+    // (setContract -> new `contract` ref -> new `load` -> effect refires)
+    if (isEdit && id && contract && contract.id === parseInt(id)) return;
     try {
-      // resume an in-progress draft instead of starting over
-      if (contractIdParam && contract && contract.id === parseInt(contractIdParam)) return;
       setLoading(true);
       if (isEdit && id) {
         const c = await contractsApi.getContract(parseInt(id));

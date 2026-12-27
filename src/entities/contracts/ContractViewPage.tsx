@@ -14,6 +14,8 @@ const ContractViewPage = () => {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showIncompleteModal, setShowIncompleteModal] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -44,17 +46,39 @@ const ContractViewPage = () => {
     if (pdfUrl) window.URL.revokeObjectURL(pdfUrl);
   }, [pdfUrl]);
 
-  const handleDownload = async () => {
+  const doDownload = async () => {
     if (!contract) return;
-    const { blob, filename } = await contractsApi.downloadPdf(contract.id);
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    try {
+      setDownloading(true);
+      const { blob, filename } = await contractsApi.downloadPdf(contract.id);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Dështoi shkarkimi i PDF-së');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Unfilled template variables of this contract
+  const missingVars = contract
+    ? (contract.template?.variables ?? []).filter((v) => !((contract.variables?.[v] ?? '').trim()))
+    : [];
+
+  // Download works even for drafts (the PDF is generated on demand);
+  // incomplete contracts only get a warning modal first.
+  const handleDownloadClick = () => {
+    if (missingVars.length > 0) {
+      setShowIncompleteModal(true);
+    } else {
+      doDownload();
+    }
   };
 
   if (!isAdminTenant) return null;
@@ -88,12 +112,41 @@ const ContractViewPage = () => {
             </div>
             <div className="actions">
               <Link className="btn btn-secondary" to={`/contracts/${contract.id}/edit`}>Ndrysho variablat</Link>
-              <button className="btn btn-primary" onClick={handleDownload} disabled={!contract.has_pdf}>Shkarko PDF</button>
+              <button className="btn btn-primary" onClick={handleDownloadClick} disabled={downloading}>
+                {downloading ? 'Duke u shkarkuar...' : 'Shkarko PDF'}
+              </button>
               <button className="btn btn-outline" onClick={() => navigate('/contracts')}>← Kontratat</button>
             </div>
           </div>
         </div>
       </div>
+
+      {showIncompleteModal && (
+        <div className="modal-overlay" onClick={() => setShowIncompleteModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Variabla të paplotësuara</h3>
+            <p>
+              Jo të gjitha variablat janë të plotësuara: <b>{missingVars.join(', ')}</b>.
+              PDF-ja do të gjenerohet megjithatë, me ato variabla të zbrazëta.
+              Dëshironi të vazhdoni?
+            </p>
+            <div className="modal-actions">
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setShowIncompleteModal(false);
+                  doDownload();
+                }}
+              >
+                Shkarko megjithatë
+              </button>
+              <button className="btn btn-secondary" onClick={() => setShowIncompleteModal(false)}>
+                Anulo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
