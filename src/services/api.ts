@@ -31,11 +31,15 @@ api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid - clear auth data
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('remember_me_token');
-      // Redirect to login will be handled by the app
+      // A wrong password at the service-tracker gate must NOT log the user out
+      const isVerifyPassword = (error.config?.url ?? '').includes('/auth/verify-password');
+      if (!isVerifyPassword) {
+        // Token expired or invalid - clear auth data
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('remember_me_token');
+        // Redirect to login will be handled by the app
+      }
     }
     return Promise.reject(error);
   }
