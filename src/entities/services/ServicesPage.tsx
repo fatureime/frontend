@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import {
   clientServicePeriodsApi,
@@ -196,7 +196,6 @@ const ServicesPage = () => {
               </div>
             )}
           </div>
-          <Link to="/" className="back-link">← Kryefaqja</Link>
         </div>
         <div className="services-toolbar-right">
           <Button variant="primary" size="medium" onClick={() => setClientModal({ mode: 'add' })}>+ Shto klient</Button>

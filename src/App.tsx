@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { AuthProvider } from './contexts/AuthContext'
 import Navbar from './components/Navbar'
@@ -50,24 +50,15 @@ const theme = createTheme({
   },
 })
 
-// Rendered inside BrowserRouter — hides the navbar on the standalone /services page
-function NavbarGate() {
-  const location = useLocation();
-  if (location.pathname.startsWith('/services')) return null;
-  return (
-    <div className="App__navbar">
-      <Navbar />
-    </div>
-  );
-}
-
 function App() {
   return (
     <ThemeProvider theme={theme}>
       <BrowserRouter>
         <AuthProvider>
           <div className="App">
-            <NavbarGate />
+            <div className="App__navbar">
+              <Navbar />
+            </div>
             <div className="App__content">
               <Routes>
             <Route path="/" element={<Login />} />
